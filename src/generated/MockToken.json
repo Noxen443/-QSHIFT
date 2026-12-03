@@ -1,0 +1,112 @@
+{
+  "contractName": "MockToken",
+  "abi": [
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "supply",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "constructor"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "balanceOf",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "decimals",
+      "outputs": [
+        {
+          "internalType": "uint8",
+          "name": "",
+          "type": "uint8"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "name",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "symbol",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "",
+          "type": "string"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "totalSupply",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "recipient",
+          "type": "address"
+        },
+        {
+          "internalType": "uint256",
+          "name": "amount",
+          "type": "uint256"
+        }
+      ],
+      "name": "transfer",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ],
+  "bytecode": "0x6080604052348015600e575f5ffd5b5060405161035f38038061035f833981016040819052602b916040565b5f818155338152600160205260409020556056565b5f60208284031215604f575f5ffd5b5051919050565b6102fc806100635f395ff3fe608060405234801561000f575f5ffd5b5060043610610060575f3560e01c806306fdde031461006457806318160ddd146100a3578063313ce567146100b957806370a08231146100d357806395d89b41146100f2578063a9059cbb14610115575b5f5ffd5b61008d6040518060400160405280600a81526020016926b7b1b5902a37b5b2b760b11b81525081565b60405161009a91906101de565b60405180910390f35b6100ab5f5481565b60405190815260200161009a565b6100c1601281565b60405160ff909116815260200161009a565b6100ab6100e1366004610244565b60016020525f908152604090205481565b61008d604051806040016040528060048152602001634d4f434b60e01b81525081565b610128610123366004610264565b610138565b604051901515815260200161009a565b335f908152600160205260408120548211156101845760405162461bcd60e51b815260206004820152600760248201526662616c616e636560c81b604482015260640160405180910390fd5b335f90815260016020526040812080548492906101a29084906102a0565b90915550506001600160a01b0383165f90815260016020526040812080548492906101ce9084906102b3565b9091555060019150505b92915050565b602081525f82518060208401525f5b8181101561020a57602081860181015160408684010152016101ed565b505f604082850101526040601f19601f83011684010191505092915050565b80356001600160a01b038116811461023f575f5ffd5b919050565b5f60208284031215610254575f5ffd5b61025d82610229565b9392505050565b5f5f60408385031215610275575f5ffd5b61027e83610229565b946020939093013593505050565b634e487b7160e01b5f52601160045260245ffd5b818103818111156101d8576101d861028c565b808201808211156101d8576101d861028c56fea2646970667358221220d775f814e7fcf8fbaee8ef2a7e9e767977e3105894ad03b4885c2a3ac272bf5b64736f6c63430008270033"
+}

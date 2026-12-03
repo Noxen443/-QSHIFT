@@ -1,0 +1,12 @@
+[toolchain]
+anchor_version = "0.30.1"
+
+[programs.localnet]
+qshift_vault = "4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vigw"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
