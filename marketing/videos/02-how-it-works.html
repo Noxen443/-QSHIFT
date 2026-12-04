@@ -206,6 +206,7 @@ function outro(t) {
   if (t < s) return '';
   const cta = E.rise(t, s + 2.2, 0.6, 22);
   return `<div class="abs" style="left:64px;right:64px;top:170px">
+    ${E.logoReveal(t, s + 0.4, 0.5, 'right:0;top:-10px;height:140px')}
     <div class="mono lime" style="font-size:17px">${E.type('[ Hard boundaries ]', E.p(t, s, 0.5))}</div>
     <div class="display" style="font-size:120px;margin-top:36px;line-height:.9">
       ${E.line(t, s + 0.2, 'No custody.')}

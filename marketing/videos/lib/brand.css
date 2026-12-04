@@ -52,10 +52,9 @@ html, body { width: 1080px; height: 1080px; overflow: hidden; background: var(--
 .brand { display: flex; align-items: center; gap: 14px; font-family: RC; font-weight: 700; font-size: 27px;
   letter-spacing: -0.02em; text-transform: none; color: var(--fg); }
 .brand b { color: var(--lime); font-weight: 700; }
-.mark { position: relative; width: 36px; height: 36px; border: 1.5px solid rgba(142,212,98,.65); background: rgba(142,212,98,.06);
-  display: grid; place-items: center; }
-.mark::before { content: ""; width: 11px; height: 11px; background: var(--lime); transform: rotate(var(--rot, 45deg)); }
-.mark::after { content: ""; position: absolute; right: -2px; top: -2px; width: 5px; height: 5px; background: var(--lime); }
+.logo { display: block; height: 44px; width: auto; }
+/* Official QSHIFT logo (assets/logo-qshift.png, 1566x1368, transparent). Aspect ratio 1.145. */
+.logo-xl { position: absolute; display: block; width: auto; }
 .progress { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--lime); z-index: 30; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--lime); margin-right: 12px; vertical-align: 1px; }
 

@@ -65,13 +65,22 @@ E.riseT = (t, s, d = 0.5, dist = 40) => {
   return `opacity:${q};translate:0 ${(1 - q) * dist}px`;
 };
 
+// Official logo revealed by a clockwise sweep (conic mask) with a slight scale-in.
+E.logoReveal = (t, s, d, style) => {
+  const p = E.inOut(E.p(t, s, d));
+  const z = 0.86 + 0.14 * E.outExpo(E.p(t, s, d + 0.3));
+  const deg = p >= 1 ? 361 : p * 360;
+  const mask = p >= 1 ? '' : `-webkit-mask-image:conic-gradient(from 20deg, #000 ${deg}deg, transparent ${deg}deg)`;
+  return `<img class="logo-xl" src="assets/logo-qshift.png" alt="" style="${style};opacity:${E.p(t, s, 0.12)};transform:scale(${z});${mask}">`;
+};
+
 E.count = (from, to, p, digits = 0) => (from + (to - from) * E.clamp(p)).toFixed(digits);
 
 // Shared frame chrome: grid, brand bar, captions and progress bar.
 E.chrome = (t, D, o = {}) => `
   ${o.noGrid ? '' : '<div class="grid"></div>'}
   <div class="topbar" style="opacity:${o.chromeAlpha ?? 1}">
-    <span class="brand"><i class="mark" style="--rot:${45 + (o.markSpin || 0)}deg"></i>QSHIFT<b>/</b></span>
+    <span class="brand"><img class="logo" src="assets/logo-qshift.png" alt="">QSHIFT<b>/</b></span>
     <span>${o.label || ''}</span>
   </div>
   <div class="bottombar" style="opacity:${o.chromeAlpha ?? 1}">

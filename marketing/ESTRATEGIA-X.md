@@ -130,7 +130,7 @@ Os vídeos são gerados por código (`videos/*.html` + `videos/render.cjs`). Par
 2. **@ do X.** Qual é o perfil? Abaixo vai a sugestão de bio.
 3. **Domínio próprio.** `qshift-flax.vercel.app` parece provisório, e em produto de segurança isso pesa na confiança. Um domínio próprio (ex.: `qshift.xyz` ou `.app`) antes de começar a divulgar vale muito.
 4. **Medição.** O site não tem analytics. Sugiro Vercel Analytics ou Plausible e links com `?utm_source=x&utm_campaign=<post>`, para sabermos qual post traz visitas e scans.
-5. **Identidade visual dividida.** A home é verde-limão sobre preto, e o console (`/app`) e o favicon são verde-água sobre azul-marinho. Os vídeos seguem a home. Vale unificar.
+5. **Identidade visual dividida.** A home é verde-limão sobre preto, e o console (`/app`) e o favicon são verde-água sobre azul-marinho. Além disso, o site ainda usa o símbolo provisório (um quadrado com losango), não a logo oficial. Os vídeos e imagens já usam a logo oficial (`imagens/logo-qshift.png`). Vale levar a logo para o site e o favicon e unificar as cores. O verde da logo (`#9EF43A`) é um pouco mais vivo que o verde do site (`#8ED462`).
 6. **GitHub como prova.** Linkar o código é um ótimo sinal de confiança (post do dia 12), mas antes: 3 commits públicos saíram com seu e-mail pessoal, e o nome do repositório começa com hífen (`-QSHIFT`). Decida se quer linkar.
 7. **Anúncios pagos** de cripto no X exigem aprovação prévia do X. Por enquanto o plano é 100% orgânico.
 
@@ -138,7 +138,7 @@ Os vídeos são gerados por código (`videos/*.html` + `videos/render.cjs`). Par
 
 > One key is not an exit plan. Non-custodial recovery vaults for Solana + Ethereum. Free Q-Score scanner live now. Vaults: pending.
 
-**Nome:** `QSHIFT/` · **Link:** o site · **Banner:** pode ser o quadro final do teaser (`imagens/banner-one-key.png`, já no formato 1500×500).
+**Nome:** `QSHIFT/` · **Link:** o site · **Foto:** `imagens/avatar-qshift.png` (logo oficial, centralizada para o recorte redondo) · **Banner:** `imagens/banner-one-key.png` (1500×500, com a logo).
 
 ---
 

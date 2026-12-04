@@ -92,24 +92,23 @@ function sceneCooked(t) {
 // ---------- 02 / The response ----------
 function sceneBrandWipe(t) {
   if (t < 9.45 || t > 11.5) return '';
-  const inP = E.inOut(E.p(t, 9.45, 0.4));
-  const outP = E.inOut(E.p(t, 11.1, 0.4));
-  const x = (1 - inP) * -1080 + outP * 1080;
-  const spin = E.outCubic(E.p(t, 9.8, 0.9)) * 180;
-  const textA = E.p(t, 9.85, 0.3);
-  return `<div class="abs" style="inset:0;background:var(--lime);z-index:25;transform:translateX(${x}px);color:var(--ink)">
-    <div class="abs" style="left:64px;top:160px;width:190px;height:190px;border:6px solid var(--ink);display:grid;place-items:center">
-      <div style="width:62px;height:62px;background:var(--ink);transform:rotate(${45 + spin}deg)"></div>
-      <div class="abs" style="right:-8px;top:-8px;width:20px;height:20px;background:var(--ink)"></div>
+  // A lime bar sweeps across the frame; behind it, the official logo is revealed on black.
+  const sw = E.inOut(E.p(t, 9.45, 0.6));
+  const barX = -1080 + sw * 2160;
+  const cover = t >= 9.75 ? 1 - E.p(t, 11.15, 0.3) : 0;
+  const glow = 0.45 * (1 - E.p(t, 10.4, 0.8)) * E.p(t, 10.2, 0.2);
+  return `<div class="abs" style="inset:0;z-index:24;background:var(--bg);opacity:${cover}">
+      <div class="grid"></div>
+      <div class="abs" style="inset:0;filter:drop-shadow(0 0 48px rgba(158,244,58,${glow}))">${E.logoReveal(t, 9.8, 0.6, `left:${540 - 190}px;top:150px;height:332px`)}</div>
+      <div class="abs display" style="left:0;right:0;top:560px;text-align:center;font-size:168px;letter-spacing:-.05em">
+        ${E.line(t, 10.15, 'QSHIFT<span class="lime">/</span>', 0.6)}
+      </div>
+      <div class="abs mono dim" style="left:0;right:0;top:740px;text-align:center;font-size:20px">
+        ${E.type('Your independent exit plan', E.p(t, 10.4, 0.5))}
+      </div>
+      <div class="abs mono dimmer" style="left:0;right:0;bottom:64px;text-align:center;font-size:14px;opacity:${E.p(t, 10.5, 0.3)}">Non-custodial protection layer · Solana + Ethereum</div>
     </div>
-    <div class="abs display" style="left:56px;top:440px;font-size:270px;letter-spacing:-.05em">
-      ${E.line(t, 9.85, 'QSHIFT/', 0.6)}
-    </div>
-    <div class="abs mono" style="left:64px;top:720px;font-size:22px;opacity:${textA};color:rgba(17,22,7,.7)">
-      ${E.type('Your independent exit plan', E.p(t, 10.05, 0.6))}
-    </div>
-    <div class="abs mono" style="left:64px;bottom:64px;font-size:15px;color:rgba(17,22,7,.55);opacity:${textA}">Non-custodial protection layer · Solana + Ethereum</div>
-  </div>`;
+    <div class="abs" style="top:0;bottom:0;width:1080px;left:0;z-index:26;background:var(--lime);transform:translateX(${barX}px);opacity:${t < 10.1 ? 1 : 0}"></div>`;
 }
 
 function ruleFrame(t, s, e, idx, titleHtml, desc, visual) {
@@ -231,6 +230,7 @@ function sceneHero(t) {
   if (t < s) return '';
   const cta = E.rise(t, s + 1.6, 0.6, 24);
   return `<div class="abs" style="left:64px;right:64px;top:200px">
+    ${E.logoReveal(t, s + 0.85, 0.5, 'right:0;top:-6px;height:150px')}
     <div class="mono lime" style="font-size:17px">${E.type('[ Your next block / your call ]', E.p(t, s, 0.6))}</div>
     <div class="display" style="font-size:166px;margin-top:36px;line-height:.84">
       ${E.line(t, s + 0.15, 'One key.')}
@@ -256,7 +256,7 @@ window.render = t => {
 
   stage.innerHTML =
     geometry(t) +
-    E.chrome(t, D, { label: labels[act], markSpin: E.outCubic(E.p(t, 9.6, 1)) * 180, ...bottom }) +
+    E.chrome(t, D, { label: labels[act], ...bottom }) +
     sceneSinglePoint(t) +
     sceneHits(t) +
     sceneCooked(t) +

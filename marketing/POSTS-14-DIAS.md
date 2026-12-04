@@ -405,3 +405,4 @@ Procure no X por: `lost seed phrase`, `wallet drained`, `hot wallet compromised`
 | `post-one-key-hero.png` | — | Post de marca, chamada para o scanner |
 | `banner-one-key.png` | Banner do perfil (1500×500) | — |
 | `avatar-qshift.png` | Foto do perfil (400×400) | — |
+| `logo-qshift.png` | Logo oficial limpa, fundo transparente (1566×1368) | Qualquer peça nova |

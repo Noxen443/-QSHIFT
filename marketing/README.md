@@ -30,7 +30,7 @@ Para conferir quadros sem renderizar tudo:
 node render.cjs 01-teaser.html /tmp/check --stills=5,12,25
 ```
 
-Requisitos: Node 22, Playwright com Chromium e ffmpeg. As fontes da marca (Roboto Condensed e JetBrains Mono, licença OFL) estão em `videos/assets/`.
+Requisitos: Node 22, Playwright com Chromium e ffmpeg. As fontes da marca (Roboto Condensed e JetBrains Mono, licença OFL) e a logo oficial (`logo-qshift.png`, limpa e com fundo transparente) estão em `videos/assets/`.
 
 O vídeo 3 usa capturas reais do site. Para atualizar depois de mudanças na página `/app/security`:
 

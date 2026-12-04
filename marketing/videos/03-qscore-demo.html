@@ -139,6 +139,7 @@ function endCard(t) {
   if (t < s) return '';
   const cta = E.rise(t, s + 1.3, 0.6, 22);
   return `<div class="abs" style="left:64px;right:64px;top:150px">
+    ${E.logoReveal(t, s + 0.3, 0.5, 'right:0;top:-40px;height:96px')}
     <div class="mono lime" style="font-size:16px">${E.type('[ Your call ]', E.p(t, s, 0.3))}</div>
     <div class="display" style="font-size:108px;margin-top:30px">
       ${E.line(t, s + 0.1, 'Know your setup')}
