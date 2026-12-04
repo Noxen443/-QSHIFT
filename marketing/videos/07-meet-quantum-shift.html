@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QSHIFT — Meet Quantum Shift</title>
+<link rel="stylesheet" href="lib/brand.css" />
+<style>
+  :root { --lime: #9ef43a; }
+  .desc { font-family: RC; font-weight: 700; font-size: 44px; line-height: 1.05; text-transform: uppercase; letter-spacing: -.01em; color: rgba(250,250,250,.78); }
+  .row3 { display: flex; align-items: center; position: relative; }
+  .strike { position: absolute; left: -10px; top: 50%; height: 16px; margin-top: -8px; background: var(--lime); box-shadow: 0 0 24px rgba(158,244,58,.8); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="lib/engine.js"></script>
+<script src="lib/hype.js"></script>
+<script>
+// Launch / presentation video. 120 BPM: one beat = 0.5 s, every cut lands on a beat.
+const D = (window.DURATION = 33);
+const stage = document.getElementById('stage');
+const URL_TEXT = 'quantumshift.fast';
+
+// Streaks flying out of the centre, like a jump to light speed.
+function warp(t, alpha, speed = 1) {
+  if (alpha <= 0.01) return '';
+  const r = E.rng(77);
+  let out = '';
+  for (let i = 0; i < 90; i++) {
+    const a = r() * Math.PI * 2, ph = r(), w = 1 + r() * 2.6;
+    const q = (ph + t * 0.85 * speed) % 1, q2 = q * q;
+    const r0 = 30 + q2 * 820, len = 12 + q2 * 320;
+    const c = Math.cos(a), s = Math.sin(a);
+    out += `<line x1="${(540 + c * r0).toFixed(1)}" y1="${(540 + s * r0).toFixed(1)}" x2="${(540 + c * (r0 + len)).toFixed(1)}" y2="${(540 + s * (r0 + len)).toFixed(1)}" stroke="#9ef43a" stroke-opacity="${(q * alpha).toFixed(2)}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`;
+  }
+  return `<svg class="abs" style="inset:0" viewBox="0 0 1080 1080">${out}</svg>`;
+}
+
+// 0–2: 3 · 2 · 1
+function countdown(t) {
+  if (t >= 2.0) return '';
+  const label = `<div class="abs mono lime" style="left:0;right:0;top:170px;text-align:center;font-size:20px">${E.type('[ Quantum Shift ]', E.p(t, 0.05, 0.4))}</div>`;
+  const nums = [['3', 0.5], ['2', 1.0], ['1', 1.5]].map(([n, s]) => {
+    const ring = E.outCubic(E.p(t, s, 0.5));
+    return H.scene(t, s, s + 0.5, `
+      <svg class="abs" style="inset:0" viewBox="0 0 1080 1080"><circle cx="540" cy="560" r="300" fill="none" stroke="rgba(158,244,58,.18)" stroke-width="6"/>
+        <circle cx="540" cy="560" r="300" fill="none" stroke="#9ef43a" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(1885 * ring).toFixed(0)} 2000" transform="rotate(-90 540 560)" style="filter:drop-shadow(0 0 16px rgba(158,244,58,.8))"/></svg>
+      <div class="abs display" style="left:0;right:0;top:330px;text-align:center;font-size:440px;line-height:.86;text-shadow:0 0 60px rgba(158,244,58,.45)">
+        ${H.punch(t, s, `<span class="${n === '1' ? 'lime' : ''}">${n}</span>`, { from: 1.9, d: 0.28, origin: 'center' })}
+      </div>`, { fi: 0, fo: 0 });
+  }).join('');
+  const amp = 2 + 10 * E.p(t, 0.5, 1.5);
+  return `<div class="abs" style="inset:0;transform:${H.shake(t, amp)}">${label}${nums}</div>`;
+}
+
+// 2–4.5: the reveal
+function reveal(t) {
+  return H.scene(t, 2.0, 4.5, `
+    <div class="abs mono lime" style="left:0;right:0;top:150px;text-align:center;font-size:20px">${E.type('[ Introducing ]', E.p(t, 2.05, 0.35))}</div>
+    <div class="abs" style="inset:0;filter:drop-shadow(0 0 56px rgba(158,244,58,${0.6 * (1 - E.p(t, 2.6, 1.4))}))">
+      ${E.logoReveal(t, 2.0, 0.45, 'left:368px;top:200px;height:300px')}
+    </div>
+    ${H.burst(t, 2.05, 540, 350, { n: 60, life: 1.4 })}
+    <div class="abs display" style="left:0;right:0;top:560px;text-align:center;font-size:150px">
+      ${H.punch(t, 2.5, '<span class="lime">Quantum</span> Shift<span class="lime">/</span>', { from: 1.5, origin: 'center' })}
+    </div>
+    <div class="abs display" style="left:0;right:0;top:730px;text-align:center;font-size:62px;color:rgba(250,250,250,.85)">
+      ${E.line(t, 3.0, 'The exit plan for your crypto.')}
+    </div>`, { fi: 0 });
+}
+
+// 4.5–8: growth
+function growing(t) {
+  return H.scene(t, 4.5, 8.0, `
+    <div class="abs display" style="left:64px;right:64px;top:180px;font-size:160px;line-height:.86">
+      ${H.punch(t, 4.55, 'Your bags')}
+      ${H.punch(t, 4.85, '<span class="lime">are growing.</span>')}
+    </div>
+    <div class="abs display" style="left:64px;right:64px;top:540px;font-size:120px;line-height:.88">
+      ${E.line(t, 6.0, 'Your exit plan')}
+      ${E.line(t, 6.25, '<span class="lime">should too.</span>')}
+    </div>`);
+}
+
+// 8–10: the single point of failure, crossed out
+function onePoint(t) {
+  const rows = [['One seed phrase.', 8.0], ['One device.', 8.5], ['One bad day.', 9.0]];
+  const amp = t >= 9.0 && t < 9.5 ? 6 : 0;
+  return H.scene(t, 8.0, 10.0, `
+    <div class="abs" style="inset:0;transform:${H.shake(t, amp)}">
+      <div class="abs mono red" style="left:64px;top:170px;font-size:20px">[ The old way ]</div>
+      <div class="abs" style="left:64px;right:64px;top:250px">
+        ${rows.map(([txt, s], i) => `<div class="row3" style="margin-bottom:40px">
+          <div class="display ${i === 2 ? 'red' : ''}" style="font-size:130px;${t >= 9.5 ? 'opacity:.45' : ''}">${H.punch(t, s, txt, { from: 1.3, d: 0.25 })}</div>
+          <div class="strike" style="width:${(E.outExpo(E.p(t, 9.5 + i * 0.08, 0.3)) * 104).toFixed(1)}%"></div></div>`).join('')}
+      </div>
+    </div>`, { fi: 0 });
+}
+
+// 10–11: NOT ANYMORE (glitch)
+function notAnymore(t) {
+  const r = E.rng(Math.floor(t * 30) * 13 + 3);
+  const g = (t - 10.0) % 0.25 < 0.07;
+  const word = (w, top) => `<div class="abs display lime" style="left:0;right:0;top:${top}px;text-align:center;font-size:205px;line-height:.86;text-shadow:0 0 60px rgba(158,244,58,.5)">
+      ${g ? `<span class="abs" style="left:${((r() - 0.5) * 60).toFixed(0)}px;right:0;color:#ff705d;opacity:.5;clip-path:inset(${(r() * 60).toFixed(0)}% 0 ${(r() * 25).toFixed(0)}% 0)">${w}</span>` : ''}${w}</div>`;
+  return H.scene(t, 10.0, 11.0, `
+    <div class="abs" style="inset:0;transform:scale(${1.12 - 0.12 * E.outExpo(E.p(t, 10.0, 0.4))})">
+      ${word('Not', 320)}${word('anymore.', 510)}
+    </div>`, { fi: 0, fo: 0 });
+}
+
+// 11–20: six reasons, 1.5 s each
+const FEATS = [
+  ['<span class="lime">2</span> keys', 'to open.', 'Your wallet + a secret only you hold.', 190],
+  ['<span class="lime">1</span> exit.', 'Locked in.', 'Your recovery address is set once. Nobody can change it.', 190],
+  ['<span class="lime">0</span> tokens', 'to leave.', 'Withdraw or recover: 0 QSHIFT. Always.', 190],
+  ['<span class="lime">24/7</span>', 'monitoring.', 'Your vault is watched around the clock.', 190],
+  ['Email', '<span class="lime">alerts.</span>', 'Get an email if anyone starts a recovery.', 190],
+  ['Works even', '<span class="lime">without us.</span>', 'Exit straight from the contract, even if our site goes down.', 170],
+];
+function features(t) {
+  const s0 = 11.0, step = 1.5;
+  if (t < s0 || t >= s0 + step * FEATS.length) return '';
+  const i = Math.floor((t - s0) / step), s = s0 + i * step;
+  const [a, b, desc, fs] = FEATS[i];
+  const z = 1 + 0.08 * E.p(t, s, step);
+  return `<div class="abs" style="inset:0">
+    <div class="abs display" style="right:30px;bottom:40px;font-size:480px;line-height:.8;color:transparent;-webkit-text-stroke:3px rgba(158,244,58,.22);transform:scale(${z});transform-origin:right bottom">0${i + 1}</div>
+    <div class="abs mono lime" style="left:64px;top:170px;font-size:20px">${E.type(`[ ${String(i + 1).padStart(2, '0')} / 06 ]`, E.p(t, s, 0.2))}</div>
+    <div class="abs display" style="left:64px;right:64px;top:250px;font-size:${fs}px;line-height:.86">
+      ${H.punch(t, s, a, { from: 1.35, d: 0.3 })}
+      ${H.punch(t, s + 0.18, b, { from: 1.35, d: 0.3 })}
+    </div>
+    <div class="abs desc" style="left:64px;right:420px;top:690px;${E.rise(t, s + 0.35, 0.35, 14)}">${desc}</div>
+    <div class="abs" style="left:64px;top:900px;display:flex;gap:10px">
+      ${FEATS.map((_, k) => `<i style="display:block;width:56px;height:6px;background:${k <= i ? 'var(--lime)' : 'rgba(250,250,250,.15)'}"></i>`).join('')}
+    </div>
+  </div>`;
+}
+
+// 20–22.5: both chains
+function chains(t) {
+  return H.scene(t, 20.0, 22.5, `
+    <div class="abs display" style="left:64px;right:64px;top:200px;font-size:200px;line-height:.86">
+      ${H.punch(t, 20.0, 'Solana.')}
+      ${H.punch(t, 20.5, 'Ethereum.', { origin: 'right center', style: 'text-align:right' })}
+    </div>
+    <div class="abs display lime" style="left:64px;right:64px;top:620px;font-size:120px;text-shadow:0 0 40px rgba(158,244,58,.35)">
+      ${H.punch(t, 21.0, 'One exit plan.')}
+    </div>`, { fi: 0 });
+}
+
+// 22.5–25: ownership
+function yours(t) {
+  return H.scene(t, 22.5, 25.0, `
+    <div class="abs display" style="left:64px;right:64px;top:220px;font-size:210px;line-height:.86">
+      ${H.punch(t, 22.5, 'Your keys.')}
+      ${H.punch(t, 23.0, '<span class="lime">Your exit.</span>')}
+    </div>
+    <div class="abs desc" style="left:64px;right:64px;top:700px;${E.rise(t, 23.5, 0.4, 14)}">Non-custodial. Not even we can touch your funds.</div>`, { fi: 0 });
+}
+
+// 25–28.5: the big line
+function bigLine(t) {
+  return H.scene(t, 25.0, 28.5, `
+    <div class="abs display" style="left:64px;right:64px;top:200px;font-size:150px;line-height:.86">
+      ${H.punch(t, 25.0, 'This is')}
+      ${H.punch(t, 25.5, 'the <span class="lime">quantum</span>')}
+      ${H.punch(t, 26.0, '<span class="lime" style="font-size:270px;text-shadow:0 0 60px rgba(158,244,58,.5)">shift.</span>', { from: 1.8 })}
+    </div>
+    ${H.burst(t, 26.05, 300, 620, { n: 50, seed: 5 })}
+    <div class="abs mono" style="left:64px;top:860px;font-size:20px;color:rgba(250,250,250,.7)">${E.type('Quantum-aware by design · Solana + Ethereum', E.p(t, 26.6, 0.6))}</div>`, { fi: 0 });
+}
+
+// 28.5–33: end card
+function outro(t) {
+  if (t < 28.5) return '';
+  return `
+    <div class="abs" style="inset:0;filter:drop-shadow(0 0 50px rgba(158,244,58,${0.5 * (1 - E.p(t, 29.0, 1.4))}))">
+      ${E.logoReveal(t, 28.55, 0.5, 'left:395px;top:140px;height:254px')}
+    </div>
+    ${H.burst(t, 28.8, 540, 270, { n: 44, seed: 9 })}
+    <div class="abs display" style="left:0;right:0;top:450px;text-align:center;font-size:134px">${E.line(t, 28.9, '<span class="lime">Quantum</span> Shift<span class="lime">/</span>')}</div>
+    <div class="abs mono dim" style="left:0;right:0;top:600px;text-align:center;font-size:20px">${E.type('Non-custodial vaults · Solana + Ethereum', E.p(t, 29.3, 0.6))}</div>
+    <div class="abs" style="left:0;right:0;top:680px;display:flex;justify-content:center;${E.rise(t, 29.7, 0.5, 18)}">
+      <div class="display" style="background:var(--lime);color:var(--ink);font-size:54px;padding:26px 36px 22px;letter-spacing:-.02em;box-shadow:0 0 50px rgba(158,244,58,.35)">Make the quantum shift →</div>
+    </div>
+    <div class="abs mono" style="left:0;right:0;top:830px;text-align:center;font-size:30px;letter-spacing:.04em;text-transform:none;${E.rise(t, 30.0, 0.5, 10)}">${URL_TEXT}</div>`;
+}
+
+function label(t) {
+  return t < 4.5 ? '[ Introducing ]' : t < 11 ? '[ Why ]' : t < 20 ? '[ What you get ]' : t < 28.5 ? '[ Quantum Shift ]' : '[ Your call ]';
+}
+
+window.render = t => {
+  const warpA = t < 2.0 ? 0.25 + 0.75 * E.p(t, 0, 2.0) : t < 4.5 ? 1 - E.p(t, 2.3, 2.2) : t >= 25.0 && t < 28.5 ? 0.7 : 0;
+  stage.innerHTML =
+    warp(t, warpA, t >= 25 ? 1.6 : 1) +
+    (t >= 4.5 && t < 8.0 ? H.chart(t, 4.5, 3.3, { seed: 7, alpha: 0.5, fill: 0.25 }) : '') +
+    (t >= 20.0 && t < 22.5 ? H.chart(t, 20.0, 2.4, { seed: 19, alpha: 0.35 }) : '') +
+    (t >= 25.0 && t < 28.5 ? H.chart(t, 25.0, 1.8, { seed: 23, alpha: 0.9, ease: E.outCubic, w: 7, fill: 0.3 }) : '') +
+    H.sparks(t, { n: 34, alpha: t >= 8 && t < 11 ? 0.15 : 0.6, speed: t >= 25 && t < 28.5 ? 2.2 : 1 }) +
+    E.chrome(t, D, { label: label(t), left: 'Non-custodial recovery vaults', right: 'Solana + Ethereum' }) +
+    countdown(t) + reveal(t) + growing(t) + onePoint(t) + notAnymore(t) + features(t) + chains(t) + yours(t) + bigLine(t) + outro(t) +
+    H.flash(t, [0.5, 1.0, 1.5, 4.5, 6.0, 9.0, 11.0, 12.5, 14.0, 15.5, 17.0, 18.5, 20.0, 20.5, 21.0, 22.5, 23.0, 25.0, 25.5, 28.5], { max: 0.28 }) +
+    H.flash(t, [2.0, 10.0, 26.0], { max: 0.85, dur: 0.22 });
+};
+window.render(0);
+</script>
+</body>
+</html>

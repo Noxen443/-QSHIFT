@@ -27,6 +27,38 @@ Os cortes seguem o ritmo de 120 BPM. Se você adicionar uma música de 120 BPM n
 
 ---
 
+## Vídeo de apresentação — o primeiro post (fixe no perfil)
+
+**Mídia:** `videos/out/qshift-07-meet-quantum-shift.mp4` (33 s)
+
+Contagem regressiva 3·2·1 → revelação da logo "Quantum Shift/" → "Your bags are growing. Your exit plan should too." → "Not anymore." → 6 motivos em sequência rápida (2 chaves, 1 saída travada, 0 tokens para sair, monitoramento 24/7, alertas por e-mail, funciona até sem o site) → "Solana. Ethereum. One exit plan." → "Your keys. Your exit." → "This is the quantum shift." → "Make the quantum shift →".
+
+Poste como primeiro post do perfil e **fixe** no lugar do teaser. Os cortes também estão em 120 BPM; uma música de 120 BPM encaixa nas batidas.
+
+```text
+Meet Quantum Shift.
+
+The exit plan for your crypto:
+2 keys to open
+1 exit, locked in
+0 tokens to leave
+24/7 monitoring + email alerts
+
+Solana + Ethereum. Your keys. Your exit.
+
+This is the quantum shift.
+```
+
+**Resposta no próprio post:**
+```text
+Make the quantum shift:
+https://quantumshift.fast
+```
+
+**Imagem extra:** `imagens/post-quantum-shift.png` ("This is the quantum shift."), para repostar nos dias seguintes.
+
+---
+
 ## Onde encaixar
 
 Sugestão: uma **semana 3 (dias 15–21)** só com esta série, alternando vídeo e texto curto. Se quiser que o perfil abra no clima de alta, use o vídeo 4 como **post fixado** no lugar do teaser.
