@@ -11,6 +11,9 @@ import { log } from "./lib/logger.js";
 import { handleClientLog } from "./lib/clientlog.js";
 import { REQUEST_ID_HEADER, runWithRequestId } from "./lib/requestcontext.js";
 
+// HttpBindings (c.env.incoming / c.env.outgoing) exist only under the local Node
+// server at the bottom of this file. On Vercel, api/index.ts passes just the
+// Request, so routes must not read c.env.
 const app = new Hono<{ Bindings: HttpBindings }>();
 
 // One middleware for both halves of request observability, because they need the
