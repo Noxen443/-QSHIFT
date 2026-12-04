@@ -21,6 +21,31 @@ export function ethereumProvider(): InjectedEthereum {
   return window.ethereum;
 }
 
+type AnnouncedWallet = { info?: { rdns?: string }; provider?: InjectedEthereum };
+
+const isPhantom = (wallet: AnnouncedWallet) =>
+  Boolean(wallet.provider?.isPhantom) || (wallet.info?.rdns ?? "").startsWith("app.phantom");
+
+// The wallet for a network the user may not have yet, such as Elysium. When
+// several wallets are installed, the one in window.ethereum is often Phantom,
+// which cannot add custom networks. Every modern wallet also announces itself
+// through EIP-6963, so ask them all and prefer MetaMask, then any other wallet
+// that is not Phantom.
+export async function walletForCustomNetwork(): Promise<InjectedEthereum> {
+  const announced: AnnouncedWallet[] = [];
+  const onAnnounce = (event: Event) => announced.push((event as CustomEvent<AnnouncedWallet>).detail ?? {});
+  window.addEventListener("eip6963:announceProvider", onAnnounce);
+  window.dispatchEvent(new Event("eip6963:requestProvider"));
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  window.removeEventListener("eip6963:announceProvider", onAnnounce);
+
+  const usable = announced.filter((wallet) => wallet.provider && !isPhantom(wallet));
+  const chosen = usable.find((wallet) => wallet.info?.rdns === "io.metamask") ?? usable[0];
+  if (chosen?.provider) return chosen.provider;
+  if (window.ethereum && !window.ethereum.isPhantom) return window.ethereum;
+  throw new Error("Burning QSHIFT needs MetaMask or another EVM wallet that can add the Elysium network. Phantom cannot add it.");
+}
+
 export function toHexChainId(chainId: number): `0x${string}` {
   return `0x${chainId.toString(16)}`;
 }

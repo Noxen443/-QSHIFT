@@ -10,7 +10,7 @@ import {
   monitoringBurnTag,
   type BurnMethod,
 } from "@contracts/elysium";
-import { ensureEthereumMainnet, ensureEvmChain, ethereumProvider, toHexChainId } from "./evmChain";
+import { ensureEthereumMainnet, ensureEvmChain, toHexChainId, walletForCustomNetwork } from "./evmChain";
 import { shortAddress } from "./format";
 
 const ELYSIUM_TARGET = {
@@ -27,9 +27,10 @@ const ELYSIUM_TARGET = {
 
 let burnInFlight = false;
 
-// Burns 1 QSHIFT on Elysium from the browser's EVM wallet, naming the vault it
-// pays for. Works the same for an Ethereum vault (the owner's own MetaMask) and
-// a Solana vault (any MetaMask that holds QSHIFT; Phantom stays the owner).
+// Burns 1 QSHIFT on Elysium from the browser's EVM wallet (MetaMask first, see
+// walletForCustomNetwork), naming the vault it pays for. Works the same for an
+// Ethereum vault and a Solana vault: the burner does not have to be the owner,
+// so a Phantom-owned vault is paid for from MetaMask.
 //
 // onSent runs as soon as the wallet returns the hash, before any waiting, so
 // the caller can store it: if the page closes or the wait fails afterwards, the
@@ -44,8 +45,8 @@ export async function burnQshiftForMonitoring(input: {
 }): Promise<Hex> {
   if (burnInFlight) throw new Error("Another QSHIFT burn is already waiting for your wallet");
   burnInFlight = true;
-  const provider = ethereumProvider();
   try {
+    const provider = await walletForCustomNetwork();
     const accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[];
     const burner = accounts[0] as Hex | undefined;
     if (!burner) throw new Error("No EVM account was authorized for the QSHIFT burn");

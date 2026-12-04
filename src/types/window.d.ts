@@ -3,6 +3,8 @@ import type { PublicKey, Transaction, VersionedTransaction } from "@solana/web3.
 type EthereumRequest = { method: string; params?: unknown[] | object };
 
 export type InjectedEthereum = {
+  isMetaMask?: boolean;
+  isPhantom?: boolean;
   request: (args: EthereumRequest) => Promise<unknown>;
   on?: (event: string, listener: (...args: unknown[]) => void) => void;
   removeListener?: (event: string, listener: (...args: unknown[]) => void) => void;
