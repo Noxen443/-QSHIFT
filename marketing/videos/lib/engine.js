@@ -80,7 +80,7 @@ E.count = (from, to, p, digits = 0) => (from + (to - from) * E.clamp(p)).toFixed
 E.chrome = (t, D, o = {}) => `
   ${o.noGrid ? '' : '<div class="grid"></div>'}
   <div class="topbar" style="opacity:${o.chromeAlpha ?? 1}">
-    <span class="brand"><img class="logo" src="assets/logo-qshift.png" alt="">QSHIFT<b>/</b></span>
+    <span class="brand"><img class="logo" src="assets/logo-qshift.png" alt="">QSHIFT<b>/</b><span class="qtag">Quantum Shift</span></span>
     <span>${o.label || ''}</span>
   </div>
   <div class="bottombar" style="opacity:${o.chromeAlpha ?? 1}">

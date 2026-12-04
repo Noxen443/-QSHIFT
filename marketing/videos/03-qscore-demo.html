@@ -22,7 +22,7 @@
 <div id="stage">
   <div id="bg"></div>
   <div id="panel">
-    <div class="bar"><i></i><i></i><i></i><span>qshift-flax.vercel.app/app/security</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>quantumshift.fast/app/security</span></div>
     <div id="view"><img id="shot" src="capture/frames/idle.png" /></div>
   </div>
   <div id="fg"></div>
@@ -30,7 +30,7 @@
 <script src="lib/engine.js"></script>
 <script>
 const D = (window.DURATION = 25);
-const URL_TEXT = 'qshift-flax.vercel.app';
+const URL_TEXT = 'quantumshift.fast';
 const bg = document.getElementById('bg'), fg = document.getElementById('fg');
 const panel = document.getElementById('panel'), shot = document.getElementById('shot');
 const PV = { x: 64, y: 360 + 44, w: 952, h: 606 }; // page viewport inside the panel, in stage px
@@ -140,7 +140,7 @@ function endCard(t) {
   const cta = E.rise(t, s + 1.3, 0.6, 22);
   return `<div class="abs" style="left:64px;right:64px;top:150px">
     ${E.logoReveal(t, s + 0.3, 0.5, 'right:0;top:-40px;height:96px')}
-    <div class="mono lime" style="font-size:16px">${E.type('[ Your call ]', E.p(t, s, 0.3))}</div>
+    <div class="mono lime" style="font-size:16px">${E.type('[ Quantum Shift / your call ]', E.p(t, s, 0.3))}</div>
     <div class="display" style="font-size:108px;margin-top:30px">
       ${E.line(t, s + 0.1, 'Know your setup')}
       ${E.line(t, s + 0.3, 'before it becomes')}

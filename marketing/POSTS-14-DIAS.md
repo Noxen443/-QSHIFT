@@ -4,7 +4,7 @@ Cada bloco cinza é **um post**, pronto para copiar e colar. Numa thread, cada b
 Horário sugerido: **post principal 14:00 UTC (11:00 em Brasília)**, **resposta/complemento 19:00 UTC (16:00 em Brasília)**.
 Todos os textos têm até 280 caracteres, já contando o link como 23.
 
-> Antes de publicar, releia as regras da seção 5 da [estratégia](ESTRATEGIA-X.md). O resumo: tudo no presente, nada de "em breve"; nada de rótulos de público (degens, investidores etc.); nada de preço ou pré-venda de token; nada de "quantum-proof".
+> Antes de publicar, releia as regras da seção 5 da [estratégia](ESTRATEGIA-X.md). O resumo: "quantum" em todo lugar como marca (Quantum Shift, quantumshift.fast), nunca "quantum-proof"; tudo no presente, nada de "em breve"; nada de rótulos de público (degens, investidores etc.); nada de preço ou pré-venda de token; nada de "quantum-proof".
 
 ---
 
@@ -18,7 +18,7 @@ One seed phrase. One hot wallet. One device.
 
 That's not a security model. It's a single point of failure with a portfolio attached.
 
-Meet QSHIFT: an independent exit plan for your crypto. 🧵
+Meet Quantum Shift: the independent exit plan for your crypto. 🧵
 ```
 
 ```text
@@ -64,11 +64,11 @@ What's shipped:
 
 ✓ Recovery vaults on Solana + Ethereum
 ✓ Q-Score scanner for any SOL or ETH address
-✓ Telegram alerts the moment a recovery starts
+✓ Email alerts the moment a recovery starts
 ✓ An exit that works even without our website
 
 Start with a free scan:
-https://qshift-flax.vercel.app
+https://quantumshift.fast
 ```
 
 ```text
@@ -108,7 +108,7 @@ Its exit plan score: 0/100.
 It's 0x…dEaD, the Ethereum burn address. Nobody can ever move those coins.
 
 Funds without access are just a number. Check any address, read-only:
-https://qshift-flax.vercel.app/app/security
+https://quantumshift.fast/app/security
 ```
 
 **Resposta no próprio post:**
@@ -184,7 +184,7 @@ How a QSHIFT exit works, in 39 seconds:
 **Resposta no próprio post:**
 ```text
 Want the full architecture, layer by layer?
-https://qshift-flax.vercel.app/#flow
+https://quantumshift.fast/#flow
 ```
 
 ---
@@ -199,7 +199,7 @@ Everything QSHIFT has shipped:
 ✓ Q-Score mainnet scanner
 ✓ Public registry of confirmed vaults
 ✓ Round-the-clock vault monitoring
-✓ Telegram alerts
+✓ Email alerts
 ✓ Emergency exit guide
 
 Built in public.
@@ -232,7 +232,7 @@ Bull market security model, upgraded:
 **Resposta no próprio post:**
 ```text
 See what your setup actually looks like. Read-only, no wallet connection:
-https://qshift-flax.vercel.app/app/security
+https://quantumshift.fast/app/security
 ```
 
 ---
@@ -354,7 +354,7 @@ https://github.com/Noxen443/-QSHIFT
 ```text
 Ship log #1
 
-→ Telegram alerts for your vaults
+→ Email alerts for your vaults
 → Round-the-clock vault monitoring
 → Emergency exit guide: leave even without our website
 → Q-Score reads EIP-7702 wallets correctly
@@ -362,7 +362,7 @@ Ship log #1
 Real code, every week. That's the job.
 ```
 
-> Todos os itens vêm de commits reais desta semana (5cb40bd, 2059b5d, 326bdaa). Nas próximas semanas, me peça o "ship log" e eu monto a partir do histórico do repositório.
+> Todos os itens vêm de commits reais desta semana (1cccb0b, 5cb40bd, 2059b5d, 326bdaa). Nas próximas semanas, me peça o "ship log" e eu monto a partir do histórico do repositório.
 
 ---
 
@@ -380,7 +380,7 @@ If the answer is "race the attacker", you don't have an exit plan. You have a he
 QSHIFT: two proofs, a fixed exit, a timed way out.
 
 See where your wallet stands, free:
-https://qshift-flax.vercel.app
+https://quantumshift.fast
 ```
 
 ---

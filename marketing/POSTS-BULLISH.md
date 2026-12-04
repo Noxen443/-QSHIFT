@@ -5,13 +5,14 @@ Os cortes seguem o ritmo de 120 BPM. Se você adicionar uma música de 120 BPM n
 
 | Vídeo | Duração | Ideia |
 |---|---|---|
-| `videos/out/qshift-04-ride-the-whole-run.mp4` | 18 s | Temporada de alta → aproveite a alta inteira, sem o "e se" → 2 chaves, 1 saída, 0 tokens → logo → "Your exit is ready." |
+| `videos/out/qshift-04-ride-the-whole-run.mp4` | 18 s | Temporada de alta → aproveite a alta inteira, sem o "e se" → 2 chaves, 1 saída, 0 tokens → logo e "Make the quantum shift." → "Your exit is ready." |
 | `videos/out/qshift-05-trade-fast-hold-strong.mp4` | 17 s | "Trade fast. Hold strong." Carteira quente para operar, cofre QSHIFT para guardar |
 | `videos/out/qshift-06-we-ship.mp4` | 18 s | Enquanto a timeline fala, a gente entrega: tudo entregue, construído em público, feito para esta alta → "It's built. It's yours." |
 
 ## Regras desta série
 
 **Sempre:**
+- a palavra **quantum** em todo lugar, como marca: "Quantum Shift", o link quantumshift.fast, "Make the quantum shift". Os vídeos já mostram "Quantum Shift" na barra de cima de todos os quadros;
 - tudo no presente: o produto está feito ("It's built. It's yours.", "Your exit is ready.");
 - otimismo sobre o mercado ("bull season", "this run"), sobre segurar com tranquilidade ("hold strong", "ride all of it") e sobre o ritmo do time ("we ship");
 - falar direto com a pessoa: "you", "your crypto", "your exit".
@@ -19,6 +20,7 @@ Os cortes seguem o ritmo de 120 BPM. Se você adicionar uma música de 120 BPM n
 **Nunca:**
 - "coming soon", "soon", "launch", "next", "pending", "not live", "design preview";
 - palavras que rotulam o público: degen(s), investor(s), whale(s), holder(s), trader(s);
+- "quantum-proof" ou "quantum-safe": o próprio site diz que a QSHIFT não torna a Solana ou o Ethereum à prova de computador quântico;
 - preço ou valorização do token QSHIFT, "100x", "moon", pré-venda, airdrop, listagem, números de retorno, "garantido". Prometer lucro tira a credibilidade de um produto de segurança e pode trazer problema legal.
 
 **Compromisso que estes posts assumem:** "Shipped weekly". Mantenha o ship log semanal.
@@ -54,13 +56,13 @@ QSHIFT gives your crypto a safe way out:
 1 exit you choose
 0 tokens to leave
 
-Solana + Ethereum. Your exit is ready.
+Solana + Ethereum. Make the quantum shift.
 ```
 
 **Resposta no próprio post:**
 ```text
 Lock in your exit:
-https://qshift-flax.vercel.app
+https://quantumshift.fast
 ```
 
 ### Dia 16 · Texto
@@ -79,7 +81,7 @@ QSHIFT vault → for the bags.
 
 Two keys to open. Your exit, locked in. Nobody can change it. Not even us.
 
-Solana + Ethereum.
+Quantum Shift. Solana + Ethereum.
 ```
 
 ### Dia 18 · Texto
@@ -102,7 +104,7 @@ While the timeline talks, we ship.
 ✓ Recovery vaults
 ✓ Solana + Ethereum
 ✓ Wallet scanner
-✓ Telegram alerts
+✓ Email alerts
 ✓ Emergency exit
 
 It's built. It's yours.
@@ -110,8 +112,8 @@ It's built. It's yours.
 
 **Resposta no próprio post:**
 ```text
-Lock in your exit:
-https://qshift-flax.vercel.app
+Make the quantum shift:
+https://quantumshift.fast
 ```
 
 ### Dia 20 · Texto

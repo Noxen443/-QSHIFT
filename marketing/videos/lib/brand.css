@@ -52,6 +52,8 @@ html, body { width: 1080px; height: 1080px; overflow: hidden; background: var(--
 .brand { display: flex; align-items: center; gap: 14px; font-family: RC; font-weight: 700; font-size: 27px;
   letter-spacing: -0.02em; text-transform: none; color: var(--fg); }
 .brand b { color: var(--lime); font-weight: 700; }
+.brand .qtag { font-family: JB; font-weight: 700; font-size: 18px; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--lime); border: 1.5px solid currentColor; padding: 7px 12px 6px; margin-left: 4px; }
 .logo { display: block; height: 44px; width: auto; }
 /* Official QSHIFT logo (assets/logo-qshift.png, 1566x1368, transparent). Aspect ratio 1.145. */
 .logo-xl { position: absolute; display: block; width: auto; }

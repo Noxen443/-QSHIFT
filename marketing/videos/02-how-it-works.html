@@ -24,7 +24,7 @@
 <script>
 const D = (window.DURATION = 39);
 const stage = document.getElementById('stage');
-const URL_TEXT = 'qshift-flax.vercel.app';
+const URL_TEXT = 'quantumshift.fast';
 
 const hexOf = (seed, n = 64) => { const r = E.rng(seed); let o = ''; for (let i = 0; i < n; i++) o += '0123456789abcdef'[Math.floor(r() * 16)]; return o; };
 const SECRET = hexOf(11), SALT = hexOf(23), COMMIT = '0x' + hexOf(37), VAULT = '0x' + hexOf(41, 40);
@@ -211,8 +211,8 @@ function outro(t) {
     <div class="display" style="font-size:120px;margin-top:36px;line-height:.9">
       ${E.line(t, s + 0.2, 'No custody.')}
       ${E.line(t, s + 0.65, 'No token to exit.')}
-      ${E.line(t, s + 1.1, '<span class="outline">No magic</span>')}
-      ${E.line(t, s + 1.3, '<span class="outline">quantum shield.</span>')}
+      ${E.line(t, s + 1.1, '<span class="outline">Quantum-aware</span>')}
+      ${E.line(t, s + 1.3, '<span class="lime">by design.</span>')}
     </div>
     <div style="margin-top:60px;display:flex;align-items:center;gap:28px;${cta}">
       <div class="display" style="background:var(--lime);color:var(--ink);font-size:44px;padding:22px 28px 18px;letter-spacing:-.02em">Free Q-Score scan →</div>

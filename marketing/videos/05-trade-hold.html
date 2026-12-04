@@ -19,7 +19,7 @@
 <script>
 const D = (window.DURATION = 17);
 const stage = document.getElementById('stage');
-const URL_TEXT = 'qshift-flax.vercel.app';
+const URL_TEXT = 'quantumshift.fast';
 
 function trade(t) { // 0–3: chaos
   if (t >= 3.0) return '';
@@ -87,10 +87,10 @@ function outro(t) { // 13.5–17
       ${E.logoReveal(t, 13.55, 0.5, 'left:395px;top:150px;height:254px')}
     </div>
     ${H.burst(t, 13.85, 540, 280, { n: 40 })}
-    <div class="abs display" style="left:0;right:0;top:450px;text-align:center;font-size:150px">${E.line(t, 13.9, 'QSHIFT<span class="lime">/</span>')}</div>
+    <div class="abs display" style="left:0;right:0;top:455px;text-align:center;font-size:128px">${E.line(t, 13.9, '<span class="lime">Quantum</span> Shift<span class="lime">/</span>')}</div>
     <div class="abs mono dim" style="left:0;right:0;top:615px;text-align:center;font-size:20px">${E.type('Non-custodial vaults · Solana + Ethereum', E.p(t, 14.2, 0.6))}</div>
     <div class="abs" style="left:0;right:0;top:700px;display:flex;justify-content:center;${E.rise(t, 14.6, 0.5, 18)}">
-      <div class="display" style="background:var(--lime);color:var(--ink);font-size:48px;padding:24px 32px 20px;letter-spacing:-.02em">Lock in your exit →</div>
+      <div class="display" style="background:var(--lime);color:var(--ink);font-size:48px;padding:24px 32px 20px;letter-spacing:-.02em">Make the quantum shift →</div>
     </div>
     <div class="abs mono" style="left:0;right:0;top:830px;text-align:center;font-size:24px;letter-spacing:.03em;text-transform:none;${E.rise(t, 14.9, 0.5, 10)}">${URL_TEXT}</div>`;
 }
