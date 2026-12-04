@@ -7,7 +7,7 @@ import {
   TransactionReceiptNotFoundError,
   type Hex,
 } from "viem";
-import { BurnRejectedError, checkMonitoringBurn, elysium, ELYSIUM_PUBLIC_RPC, ERC20_ABI, monitoringBurnTag } from "../../contracts/elysium.js";
+import { BurnNotFoundError, checkMonitoringBurn, elysium, ELYSIUM_PUBLIC_RPC, ERC20_ABI, monitoringBurnTag } from "../../contracts/elysium.js";
 import { MONITORING_BURN_QSHIFT, type SupportedChain } from "../../contracts/qshift.js";
 import { deploymentStatus } from "./config.js";
 
@@ -44,6 +44,15 @@ export async function readQshiftToken() {
   };
 }
 
+// Elysium has a single sequencer: a receipt is a soft confirmation until the
+// batch holding it is posted to HyperEVM, about every 15 minutes. A credit
+// becomes spendable only once its block is at or below the "finalized" tag,
+// and it is checked again in full at that point (see recordBurn).
+async function isFinalized(client: ReturnType<typeof elysiumClient>, blockNumber: bigint) {
+  const finalized = await client.getBlock({ blockTag: "finalized" });
+  return blockNumber <= finalized.number;
+}
+
 export async function verifyQshiftBurn(input: { txHash: Hex; vaultChain: SupportedChain; vaultAddress: string }) {
   const token = configuredToken();
   const client = elysiumClient();
@@ -56,11 +65,19 @@ export async function verifyQshiftBurn(input: { txHash: Hex; vaultChain: Support
     ]);
   } catch (error) {
     if (error instanceof TransactionNotFoundError || error instanceof TransactionReceiptNotFoundError) {
-      throw new BurnRejectedError("The burn transaction is not confirmed yet or could not be found on Elysium");
+      throw new BurnNotFoundError("The burn transaction is not confirmed yet or could not be found on Elysium");
     }
     throw error;
   }
-  const decimals = await client.readContract({ address: token, abi: ERC20_ABI, functionName: "decimals" });
+  // Guard against an inconsistent or load-balanced RPC answering for another hash.
+  const requested = input.txHash.toLowerCase();
+  if (transaction.hash.toLowerCase() !== requested || receipt.transactionHash.toLowerCase() !== requested) {
+    throw new Error("The Elysium RPC returned a different transaction than the one requested");
+  }
+  const [decimals, finalized] = await Promise.all([
+    client.readContract({ address: token, abi: ERC20_ABI, functionName: "decimals" }),
+    isFinalized(client, receipt.blockNumber),
+  ]);
   const { burner, rawAmount } = checkMonitoringBurn({
     transaction,
     receipt,
@@ -75,5 +92,6 @@ export async function verifyQshiftBurn(input: { txHash: Hex; vaultChain: Support
     rawAmount: rawAmount.toString(),
     amount: formatUnits(rawAmount, decimals),
     decimals,
+    finalized,
   };
 }

@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useWallet } from "@/providers/wallet";
 import { trpc } from "@/providers/trpc";
 import { downloadRecoveryCard, validChainAddress, type RecoveryMaterial } from "@/lib/recovery";
-import { createEthereumVault, createSolanaVault, prepareVault } from "@/lib/vaultTransactions";
+import { createEthereumVault, createSolanaVault, prepareVault, VaultTransactionRevertedError } from "@/lib/vaultTransactions";
 import { formatDelay, shortAddress } from "@/lib/format";
 
 export function CreateVaultDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -69,8 +69,8 @@ export function CreateVaultDialog({ open, onOpenChange }: { open: boolean; onOpe
     setBusy(true);
     try {
       const hash = txHash || (chain === "ethereum"
-        ? await createEthereumVault({ owner: wallet.address, recoveryAddress: recoveryAddress.trim(), delaySeconds, material, amount, factoryAddress: config.data.ethereumFactoryAddress! })
-        : await createSolanaVault({ owner: wallet.address, recoveryAddress: recoveryAddress.trim(), delaySeconds, material, amount, programId: config.data.solanaProgramId! }));
+        ? await createEthereumVault({ owner: wallet.address, recoveryAddress: recoveryAddress.trim(), delaySeconds, material, amount, factoryAddress: config.data.ethereumFactoryAddress!, onSent: setTxHash })
+        : await createSolanaVault({ owner: wallet.address, recoveryAddress: recoveryAddress.trim(), delaySeconds, material, amount, programId: config.data.solanaProgramId!, onSent: setTxHash }));
       setTxHash(hash);
       await register.mutateAsync({
         chain,
@@ -86,6 +86,7 @@ export function CreateVaultDialog({ open, onOpenChange }: { open: boolean; onOpe
       setStep("done");
       toast.success("Vault confirmed on-chain");
     } catch (error) {
+      if (error instanceof VaultTransactionRevertedError) setTxHash("");
       toast.error(error instanceof Error ? error.message : "Vault creation failed");
     } finally {
       setBusy(false);

@@ -1,4 +1,4 @@
-import { createPublicClient, custom, formatUnits, parseUnits, type Hex } from "viem";
+import { BaseError, createPublicClient, ExecutionRevertedError, formatUnits, http, parseUnits, type Hex } from "viem";
 import { MONITORING_BURN_QSHIFT, type SupportedChain } from "@contracts/qshift";
 import {
   elysium,
@@ -25,28 +25,37 @@ const ELYSIUM_TARGET = {
   },
 };
 
+let burnInFlight = false;
+
 // Burns 1 QSHIFT on Elysium from the browser's EVM wallet, naming the vault it
 // pays for. Works the same for an Ethereum vault (the owner's own MetaMask) and
 // a Solana vault (any MetaMask that holds QSHIFT; Phantom stays the owner).
-// Returns the Elysium transaction hash once the transaction is mined.
+//
+// onSent runs as soon as the wallet returns the hash, before any waiting, so
+// the caller can store it: if the page closes or the wait fails afterwards, the
+// burn can still be registered. Reads and the wait go through Elysium's public
+// RPC, not the wallet, so they keep working if the wallet changes network.
+// Returns the hash of the mined burn (the replacement's, if it was sped up).
 export async function burnQshiftForMonitoring(input: {
   token: string;
   vaultChain: SupportedChain;
   vaultAddress: string;
+  onSent: (hash: Hex) => void;
 }): Promise<Hex> {
+  if (burnInFlight) throw new Error("Another QSHIFT burn is already waiting for your wallet");
+  burnInFlight = true;
   const provider = ethereumProvider();
-  const accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[];
-  const burner = accounts[0] as Hex | undefined;
-  if (!burner) throw new Error("No EVM account was authorized for the QSHIFT burn");
-  const token = input.token as Hex;
-
-  await ensureEvmChain(provider, ELYSIUM_TARGET);
   try {
-    const client = createPublicClient({ chain: elysium, transport: custom(provider) });
+    const accounts = (await provider.request({ method: "eth_requestAccounts" })) as string[];
+    const burner = accounts[0] as Hex | undefined;
+    if (!burner) throw new Error("No EVM account was authorized for the QSHIFT burn");
+    const token = input.token as Hex;
+    const reader = createPublicClient({ chain: elysium, transport: http(ELYSIUM_PUBLIC_RPC, { timeout: 15_000 }) });
+
     const [decimals, balance, gas] = await Promise.all([
-      client.readContract({ address: token, abi: ERC20_ABI, functionName: "decimals" }),
-      client.readContract({ address: token, abi: ERC20_ABI, functionName: "balanceOf", args: [burner] }),
-      client.getBalance({ address: burner }),
+      reader.readContract({ address: token, abi: ERC20_ABI, functionName: "decimals" }),
+      reader.readContract({ address: token, abi: ERC20_ABI, functionName: "balanceOf", args: [burner] }),
+      reader.getBalance({ address: burner }),
     ]);
     const amount = parseUnits(MONITORING_BURN_QSHIFT, decimals);
     if (balance < amount) {
@@ -55,15 +64,19 @@ export async function burnQshiftForMonitoring(input: {
     if (gas === 0n) throw new Error(`The wallet ${shortAddress(burner)} needs a little HYPE on Elysium to pay the network fee.`);
 
     const tag = monitoringBurnTag(input.vaultChain, input.vaultAddress);
-    // Prefer a real burn (supply goes down). A token without a burn function
-    // reverts this simulation, and the tokens go to the dead address instead.
+    // Prefer a real burn (supply goes down). Only a token that rejects burn()
+    // falls back to the dead address; a network error stops here instead.
     let method: BurnMethod = "burn";
     try {
-      await client.call({ account: burner, to: token, data: encodeMonitoringBurn({ method: "burn", amount, tag }) });
-    } catch {
+      await reader.call({ account: burner, to: token, data: encodeMonitoringBurn({ method: "burn", amount, tag }) });
+    } catch (error) {
+      const reverted = error instanceof BaseError && Boolean(error.walk((cause) => cause instanceof ExecutionRevertedError));
+      if (!reverted) throw new Error("Elysium could not be reached to prepare the burn. Try again shortly.");
       method = "transfer";
     }
-    const hash = (await provider.request({
+
+    await ensureEvmChain(provider, ELYSIUM_TARGET);
+    let hash = (await provider.request({
       method: "eth_sendTransaction",
       params: [{
         from: burner,
@@ -72,12 +85,25 @@ export async function burnQshiftForMonitoring(input: {
         chainId: toHexChainId(ELYSIUM_CHAIN_ID),
       }],
     })) as Hex;
-    const receipt = await client.waitForTransactionReceipt({ hash });
+    input.onSent(hash);
+    // Leave the wallet on Ethereum mainnet, where vault actions run. They check
+    // the network again on their own, so this is not awaited.
+    void ensureEthereumMainnet(provider).catch(() => undefined);
+
+    let cancelled = false;
+    const receipt = await reader.waitForTransactionReceipt({
+      hash,
+      timeout: 120_000,
+      onReplaced: (replacement) => {
+        if (replacement.reason === "cancelled") cancelled = true;
+        hash = replacement.transaction.hash;
+        input.onSent(hash);
+      },
+    });
+    if (cancelled) throw new Error("The QSHIFT burn was cancelled in the wallet");
     if (receipt.status !== "success") throw new Error("The QSHIFT burn transaction failed on Elysium");
-    return hash;
+    return receipt.transactionHash;
   } finally {
-    // Leave the wallet on Ethereum mainnet, where the vault actions run. Those
-    // actions check the network again on their own, so a refusal here is safe.
-    await ensureEthereumMainnet(provider).catch(() => undefined);
+    burnInFlight = false;
   }
 }

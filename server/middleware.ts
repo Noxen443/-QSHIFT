@@ -52,6 +52,15 @@ const t = initTRPC.context<TrpcContext>().create({
       // (BAD_REQUEST, NOT_FOUND, SERVICE_UNAVAILABLE, ...) and pass through.
       return { ...shape, message: "Internal server error. Please try again shortly." };
     }
+    // The user sees a deliberate "try again" text; the log keeps the reason
+    // (a misconfigured or rate-limited RPC, for example).
+    if (error.code === "SERVICE_UNAVAILABLE") {
+      log.warn("trpc dependency unavailable", {
+        path: shape.data?.path,
+        error: error.message,
+        cause: describeCauses(error),
+      });
+    }
     return shape;
   },
 });

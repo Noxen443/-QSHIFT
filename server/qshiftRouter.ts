@@ -8,7 +8,7 @@ import { challengeMessage, newNonce, verifyWalletSignature } from "./services/au
 import { deploymentStatus } from "./services/config.js";
 import { readEthereumWallet, readSolanaWallet, validAddress } from "./services/rpc.js";
 import { readVaultStatus } from "./services/sync.js";
-import { BurnRejectedError } from "../contracts/elysium.js";
+import { BurnNotFoundError, BurnRejectedError } from "../contracts/elysium.js";
 import { readQshiftToken, verifyQshiftBurn } from "./services/token.js";
 import { verifyEthereumVault, verifySolanaVault } from "./services/verify.js";
 
@@ -22,6 +22,19 @@ const monitoringInput = ownerInput.extend({
   vaultAddress: z.string().trim().min(32).max(128),
   enabled: z.boolean(),
 });
+
+// Maps burn verification failures to codes the browser can act on:
+// NOT_FOUND = not visible on Elysium yet, keep the hash and retry;
+// UNPROCESSABLE_CONTENT = this transaction will never qualify, forget it.
+async function checkBurn(txHash: string, vault: typeof vaults.$inferSelect) {
+  try {
+    return await verifyQshiftBurn({ txHash: txHash as `0x${string}`, vaultChain: vault.chain, vaultAddress: vault.vaultAddress });
+  } catch (error) {
+    if (error instanceof BurnNotFoundError) throw new TRPCError({ code: "NOT_FOUND", message: error.message, cause: error });
+    if (error instanceof BurnRejectedError) throw new TRPCError({ code: "UNPROCESSABLE_CONTENT", message: error.message, cause: error });
+    throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Elysium could not be reached to verify the burn. Try again shortly.", cause: error });
+  }
+}
 
 async function synchronizeVault(vault: typeof vaults.$inferSelect) {
   const state = await readVaultStatus(vault.chain, vault.vaultAddress);
@@ -213,15 +226,21 @@ export const qshiftRouter = createRouter({
         if (existing.chain !== input.chain || existing.vaultAddress !== vault.vaultAddress || existing.eventType !== "monitoring") {
           throw new TRPCError({ code: "CONFLICT", message: "This transaction is already assigned to another service" });
         }
+        if (existing.status === "recorded") {
+          // Verified earlier but not final then. Check everything again on the
+          // finalized chain: a sequencer reorg could have changed the outcome.
+          const burn = await checkBurn(input.txHash, vault);
+          if (burn.finalized) {
+            await getDb().update(serviceEvents).set({ status: "burned", qshiftAmount: burn.amount }).where(and(
+              eq(serviceEvents.id, existing.id),
+              eq(serviceEvents.status, "recorded"),
+            ));
+            return { ok: true as const, status: "burned" as const, txHash: input.txHash };
+          }
+        }
         return { ok: true as const, status: existing.status, txHash: input.txHash };
       }
-      let burn;
-      try {
-        burn = await verifyQshiftBurn({ txHash: input.txHash as `0x${string}`, vaultChain: vault.chain, vaultAddress: vault.vaultAddress });
-      } catch (error) {
-        if (error instanceof BurnRejectedError) throw new TRPCError({ code: "BAD_REQUEST", message: error.message, cause: error });
-        throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Elysium could not be reached to verify the burn. Try again shortly.", cause: error });
-      }
+      const burn = await checkBurn(input.txHash, vault);
       try {
         await getDb().insert(serviceEvents).values({
           chain: vault.chain,
@@ -230,13 +249,15 @@ export const qshiftRouter = createRouter({
           paymentTxHash: input.txHash,
           burnTxHash: input.txHash,
           qshiftAmount: burn.amount,
-          status: "burned",
+          // "recorded": verified, waiting for Elysium finality; "burned": spendable.
+          status: burn.finalized ? "burned" : "recorded",
         });
       } catch (error) {
         const [raced] = await getDb().select().from(serviceEvents).where(eq(serviceEvents.paymentTxHash, input.txHash)).limit(1);
         if (!raced || raced.chain !== vault.chain || raced.vaultAddress !== vault.vaultAddress) throw error;
+        return { ok: true as const, status: raced.status, txHash: input.txHash };
       }
-      return { ok: true as const, status: "burned" as const, txHash: input.txHash };
+      return { ok: true as const, status: burn.finalized ? ("burned" as const) : ("recorded" as const), txHash: input.txHash };
     }),
 
   requestChallenge: publicQuery

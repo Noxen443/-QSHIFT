@@ -106,6 +106,11 @@ export class BurnRejectedError extends Error {
   override name = "BurnRejectedError";
 }
 
+// The transaction is not visible on Elysium yet: retry later, keep the hash.
+export class BurnNotFoundError extends BurnRejectedError {
+  override name = "BurnNotFoundError";
+}
+
 // Pure check of a mined transaction, so it can be tested without a network.
 // Throws with a message the user can act on; returns the burner and the raw
 // amount that actually left circulation according to the token's own events.

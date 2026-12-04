@@ -75,6 +75,11 @@ export async function prepareVault(input: {
   };
 }
 
+// The transaction was mined and failed: nothing to register, start again.
+export class VaultTransactionRevertedError extends Error {
+  override name = "VaultTransactionRevertedError";
+}
+
 export async function createEthereumVault(input: {
   owner: string;
   recoveryAddress: string;
@@ -82,6 +87,10 @@ export async function createEthereumVault(input: {
   material: RecoveryMaterial;
   amount: string;
   factoryAddress: string;
+  // Called with the hash as soon as the wallet sends, before waiting. If the
+  // wait then fails, the caller registers that hash instead of sending a second
+  // createVault (which would revert: the vault address is already taken).
+  onSent?: (hash: string) => void;
 }) {
   const provider = ethereumProvider();
   await ensureEthereumMainnet(provider);
@@ -107,9 +116,10 @@ export async function createEthereumVault(input: {
       value: numberToHex(parseEther(input.amount || "0")),
     }],
   })) as `0x${string}`;
+  input.onSent?.(hash);
   const client = createPublicClient({ chain: mainnet, transport: custom(provider) });
   const receipt = await client.waitForTransactionReceipt({ hash });
-  if (receipt.status !== "success") throw new Error("Ethereum vault transaction reverted");
+  if (receipt.status !== "success") throw new VaultTransactionRevertedError("Ethereum vault transaction reverted");
   return hash;
 }
 
@@ -125,6 +135,7 @@ export async function createSolanaVault(input: {
   material: RecoveryMaterial;
   amount: string;
   programId: string;
+  onSent?: (signature: string) => void;
 }) {
   const provider = solanaProvider();
   const connection = new Connection(import.meta.env.VITE_SOLANA_RPC_URL ?? "https://solana-rpc.publicnode.com", "confirmed");
@@ -169,6 +180,7 @@ export async function createSolanaVault(input: {
   } else {
     throw new Error("This wallet cannot sign Solana transactions");
   }
+  input.onSent?.(signature);
   await connection.confirmTransaction({ signature, ...latest }, "confirmed");
   return signature;
 }
