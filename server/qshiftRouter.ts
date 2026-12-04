@@ -1,12 +1,9 @@
-import { randomBytes } from "crypto";
-import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
-import { createHash } from "crypto";
+import { and, desc, eq, gt, inArray, isNull, ne } from "drizzle-orm";
+import { z } from "zod";
+import { alerts, authChallenges, serviceEvents, vaults } from "../db/schema.js";
 import { createRouter, publicQuery } from "./middleware.js";
 import { getDb } from "./queries/connection.js";
-import { alerts, authChallenges, serviceEvents, vaults } from "../db/schema.js";
-import { MONITORING_BURN_QSHIFT } from "../contracts/qshift.js";
 import { challengeMessage, newNonce, verifyWalletSignature } from "./services/auth.js";
 import { deploymentStatus } from "./services/config.js";
 import { readEthereumWallet, readSolanaWallet, validAddress } from "./services/rpc.js";
@@ -15,165 +12,363 @@ import { readQshiftMint, verifyQshiftBurn } from "./services/token.js";
 import { verifyEthereumVault, verifySolanaVault } from "./services/verify.js";
 
 const chainSchema = z.enum(["solana", "ethereum"]);
-const addressSchema = z.string().trim().min(20).max(100);
-const secretHashSchema = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
-const commitmentSchema = z.string().regex(/^0x[0-9a-fA-F]{64}$/);
-
-const vaultSchema = z.object({
-  chain: chainSchema,
-  address: addressSchema,
-  ownerAddress: addressSchema,
-  recoveryDestination: addressSchema,
-  recoveryCommitment: commitmentSchema,
-  salt: z.string().regex(/^(0x)?[0-9a-fA-F]{64}$/),
-  creationTx: z.string().min(1).max(150),
+const hashSchema = z.string().regex(/^0x[a-fA-F0-9]{64}$/);
+const ownerInput = z.object({ chain: chainSchema, address: z.string().trim().min(32).max(128) });
+const monitoringInput = ownerInput.extend({
+  vaultAddress: z.string().trim().min(32).max(128),
+  enabled: z.boolean(),
 });
 
-function assertAddress(chain: "solana" | "ethereum", address: string) {
-  if (!validAddress(chain, address)) throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid public address for selected chain" });
-}
-
-function assertNoRecoverySecret(value: unknown) {
-  if (typeof value === "object" && value !== null) {
-    for (const key of Object.keys(value)) {
-      if (key.toLowerCase().includes("secret") && key !== "recoveryCommitment") {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Recovery secrets must never be sent to the backend" });
-      }
-    }
+async function synchronizeVault(vault: typeof vaults.$inferSelect) {
+  const state = await readVaultStatus(vault.chain, vault.vaultAddress);
+  const status = state.closed ? ("closed" as const) : state.recoveryRequestedAt ? ("recovery" as const) : ("active" as const);
+  await getDb().update(vaults).set({ status }).where(eq(vaults.id, vault.id));
+  if (status === "recovery" && vault.status !== "recovery") {
+    await getDb().insert(alerts).values({
+      chain: vault.chain,
+      ownerAddress: vault.ownerAddress,
+      vaultAddress: vault.vaultAddress,
+      severity: "critical",
+      title: "Recovery requested",
+      message: "A timed recovery was confirmed on-chain. Verify the fixed destination and review the transaction before the delay elapses.",
+    });
   }
+  return { vaultAddress: vault.vaultAddress, status, recoveryRequestedAt: state.recoveryRequestedAt };
 }
-
-async function requireAuthorization(input: { chain: "solana" | "ethereum"; address: string; purpose: string; nonce: string; signature: string }) {
-  const db = getDb();
-  const [challenge] = await db.select().from(authChallenges).where(and(eq(authChallenges.nonce, input.nonce), eq(authChallenges.chain, input.chain), eq(authChallenges.address, input.address), eq(authChallenges.purpose, input.purpose), isNull(authChallenges.usedAt))).limit(1);
-  if (!challenge || challenge.expiresAt.getTime() < Date.now()) throw new TRPCError({ code: "UNAUTHORIZED", message: "Authorization challenge is invalid or expired" });
-  const message = challengeMessage({ chain: challenge.chain, address: challenge.address, purpose: challenge.purpose, nonce: challenge.nonce, expiresAt: challenge.expiresAt.getTime() });
-  const valid = await verifyWalletSignature({ chain: input.chain, address: input.address, message, signature: input.signature });
-  if (!valid) throw new TRPCError({ code: "UNAUTHORIZED", message: "Wallet signature verification failed" });
-  const consumed = await db.update(authChallenges).set({ usedAt: new Date() }).where(and(eq(authChallenges.id, challenge.id), isNull(authChallenges.usedAt)));
-  if (consumed[0].affectedRows !== 1) throw new TRPCError({ code: "CONFLICT", message: "Authorization challenge was already used" });
-}
-
-const authorizationInput = z.object({
-  chain: chainSchema,
-  address: addressSchema,
-  purpose: z.string().min(1).max(100),
-  nonce: z.string().uuid(),
-  signature: z.string().min(1).max(500),
-});
 
 export const qshiftRouter = createRouter({
   deploymentStatus: publicQuery.query(() => deploymentStatus()),
-  qshiftToken: publicQuery.query(() => readQshiftMint()),
-  inspectWallet: publicQuery.input(z.object({ chain: chainSchema, address: addressSchema })).query(async ({ input }) => {
-    assertNoRecoverySecret(input);
-    assertAddress(input.chain, input.address);
-    if (input.chain === "ethereum") return readEthereumWallet(input.address);
-    return readSolanaWallet(input.address);
-  }),
-  requestChallenge: publicQuery.input(z.object({ chain: chainSchema, address: addressSchema, purpose: z.string().min(1).max(100) })).mutation(async ({ input }) => {
-    assertNoRecoverySecret(input);
-    assertAddress(input.chain, input.address);
-    const nonce = newNonce();
-    const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
-    await getDb().insert(authChallenges).values({ chain: input.chain, address: input.address, purpose: input.purpose, nonce, expiresAt });
-    return { nonce, expiresAt: expiresAt.toISOString(), message: challengeMessage({ ...input, nonce, expiresAt: expiresAt.getTime() }) };
-  }),
-  publicStats: publicQuery.query(async () => {
-    const db = getDb();
-    const [active] = await db.select({ count: sql<number>`count(*)` }).from(vaults).where(eq(vaults.status, "active"));
-    const [recovering] = await db.select({ count: sql<number>`count(*)` }).from(vaults).where(eq(vaults.status, "recovery_pending"));
-    const [burned] = await db.select({ amount: sql<string>`coalesce(sum(cast(amount as decimal(65,0))),0)` }).from(serviceEvents).where(eq(serviceEvents.eventType, "monitoring_activated"));
-    return { activeVaults: Number(active?.count ?? 0), recoveryPending: Number(recovering?.count ?? 0), qshiftBurned: burned?.amount ?? "0" };
-  }),
-  listVaults: publicQuery.input(z.object({ chain: chainSchema, ownerAddress: addressSchema, authorization: authorizationInput })).query(async ({ input }) => {
-    assertNoRecoverySecret(input);
-    assertAddress(input.chain, input.ownerAddress);
-    await requireAuthorization({ ...input.authorization, purpose: "vault:list" });
-    const db = getDb();
-    return db.select({ id: vaults.id, chain: vaults.chain, address: vaults.address, recoveryDestination: vaults.recoveryDestination, status: vaults.status, monitoringEnabled: vaults.monitoringEnabled, monitoringExpiresAt: vaults.monitoringExpiresAt, recoveryRequestedAt: vaults.recoveryRequestedAt, recoveryExecuteAfter: vaults.recoveryExecuteAfter, lastSyncedAt: vaults.lastSyncedAt, createdAt: vaults.createdAt }).from(vaults).where(and(eq(vaults.chain, input.chain), eq(vaults.ownerAddress, input.ownerAddress))).orderBy(desc(vaults.createdAt)).limit(100);
-  }),
-  registerVault: publicQuery.input(vaultSchema).mutation(async ({ input }) => {
-    assertNoRecoverySecret(input);
-    assertAddress(input.chain, input.ownerAddress);
-    assertAddress(input.chain, input.recoveryDestination);
-    if (input.ownerAddress.toLowerCase() === input.recoveryDestination.toLowerCase()) throw new TRPCError({ code: "BAD_REQUEST", message: "Recovery destination must differ from the owner wallet" });
-    const db = getDb();
-    // Verify first, insert second. No user-provided recovery secret is accepted or stored.
-    const address = input.chain === "ethereum"
-      ? await verifyEthereumVault({ txHash: input.creationTx, owner: input.ownerAddress, recoveryDestination: input.recoveryDestination, recoveryCommitment: input.recoveryCommitment, salt: input.salt })
-      : await verifySolanaVault({ txHash: input.creationTx, owner: input.ownerAddress, recoveryDestination: input.recoveryDestination, recoveryCommitment: input.recoveryCommitment, salt: input.salt });
-    const recoveryCommitmentHash = createHash("sha256").update(input.recoveryCommitment.toLowerCase()).digest("hex");
-    const result = await db.insert(vaults).values({ chain: input.chain, address, ownerAddress: input.ownerAddress, recoveryDestination: input.recoveryDestination, recoveryCommitmentHash, creationTx: input.creationTx, status: "active", lastSyncedAt: new Date() });
-    return { id: result[0].insertId, address };
-  }),
-  syncVault: publicQuery.input(z.object({ vaultId: z.number().int().positive(), authorization: authorizationInput })).mutation(async ({ input }) => {
-    assertNoRecoverySecret(input);
-    const db = getDb();
-    const [vault] = await db.select().from(vaults).where(eq(vaults.id, input.vaultId)).limit(1);
-    if (!vault) throw new TRPCError({ code: "NOT_FOUND", message: "Vault not found" });
-    await requireAuthorization({ ...input.authorization, purpose: "vault:sync" });
-    if (input.authorization.address.toLowerCase() !== vault.ownerAddress.toLowerCase()) throw new TRPCError({ code: "FORBIDDEN", message: "Only the vault owner can sync this vault" });
-    const state = await readVaultStatus(vault);
-    await db.update(vaults).set({ status: state.status, recoveryRequestedAt: state.recoveryRequestedAt, recoveryExecuteAfter: state.recoveryExecuteAfter, lastSyncedAt: new Date() }).where(eq(vaults.id, vault.id));
-    return state;
-  }),
-  syncAllVaults: publicQuery.input(z.object({ chain: chainSchema, ownerAddress: addressSchema, authorization: authorizationInput })).mutation(async ({ input }) => {
-    assertNoRecoverySecret(input);
-    await requireAuthorization({ ...input.authorization, purpose: "vault:sync-all" });
-    const db = getDb();
-    const owned = await db.select().from(vaults).where(and(eq(vaults.chain, input.chain), eq(vaults.ownerAddress, input.ownerAddress))).limit(100);
-    let synced = 0;
-    for (const vault of owned) {
-      try {
-        const state = await readVaultStatus(vault);
-        await db.update(vaults).set({ status: state.status, recoveryRequestedAt: state.recoveryRequestedAt, recoveryExecuteAfter: state.recoveryExecuteAfter, lastSyncedAt: new Date() }).where(eq(vaults.id, vault.id));
-        synced++;
-      } catch {
-        // An individual RPC failure must not fabricate a status for this vault.
-      }
-    }
-    return { synced, total: owned.length };
-  }),
-  activateMonitoring: publicQuery.input(z.object({ vaultId: z.number().int().positive(), burnSignature: z.string().min(20).max(150), burnAmount: z.string().regex(/^\d+$/), authorization: authorizationInput })).mutation(async ({ input }) => {
-    assertNoRecoverySecret(input);
-    const db = getDb();
-    const [vault] = await db.select().from(vaults).where(eq(vaults.id, input.vaultId)).limit(1);
-    if (!vault || vault.chain !== "solana") throw new TRPCError({ code: "BAD_REQUEST", message: "QSHIFT monitoring activation currently requires a Solana vault" });
-    await requireAuthorization({ ...input.authorization, purpose: "monitoring:activate" });
-    if (input.authorization.address.toLowerCase() !== vault.ownerAddress.toLowerCase()) throw new TRPCError({ code: "FORBIDDEN", message: "Only the vault owner can activate monitoring" });
-    await verifyQshiftBurn({ signature: input.burnSignature, vaultId: vault.id, expectedAmount: input.burnAmount });
-    const expiresAt = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
-    await db.transaction(async tx => {
-      await tx.execute(sql`select id from ${vaults} where id = ${vault.id} for update`);
-      const existing = await tx.select({ id: serviceEvents.id }).from(serviceEvents).where(eq(serviceEvents.burnSignature, input.burnSignature)).limit(1);
-      if (existing.length) throw new TRPCError({ code: "CONFLICT", message: "This burn was already used" });
-      const current = await tx.select({ monitoringExpiresAt: vaults.monitoringExpiresAt }).from(vaults).where(eq(vaults.id, vault.id)).limit(1);
-      const base = current[0]?.monitoringExpiresAt && current[0].monitoringExpiresAt.getTime() > Date.now() ? current[0].monitoringExpiresAt.getTime() : Date.now();
-      const expiry = new Date(base + 365 * 24 * 60 * 60 * 1000);
-      await tx.update(vaults).set({ monitoringEnabled: true, monitoringExpiresAt: expiry }).where(eq(vaults.id, vault.id));
-      await tx.insert(serviceEvents).values({ vaultId: vault.id, chain: "solana", eventType: "monitoring_activated", burnSignature: input.burnSignature, amount: input.burnAmount, createdAt: new Date() });
-      void expiresAt;
-    });
-    return { activated: true, monitoringExpiresAt: expiresAt.toISOString() };
-  }),
-  disableMonitoring: publicQuery.input(z.object({ vaultId: z.number().int().positive(), authorization: authorizationInput })).mutation(async ({ input }) => {
-    const db = getDb();
-    const [vault] = await db.select().from(vaults).where(eq(vaults.id, input.vaultId)).limit(1);
-    if (!vault) throw new TRPCError({ code: "NOT_FOUND", message: "Vault not found" });
-    await requireAuthorization({ ...input.authorization, purpose: "monitoring:disable" });
-    if (input.authorization.address.toLowerCase() !== vault.ownerAddress.toLowerCase()) throw new TRPCError({ code: "FORBIDDEN", message: "Only the vault owner can disable monitoring" });
-    await db.update(vaults).set({ monitoringEnabled: false, monitoringExpiresAt: null }).where(eq(vaults.id, vault.id));
-    return { disabled: true };
-  }),
-  getAlerts: publicQuery.input(z.object({ chain: chainSchema, ownerAddress: addressSchema, authorization: authorizationInput })).query(async ({ input }) => {
-    await requireAuthorization({ ...input.authorization, purpose: "alerts:list" });
-    const db = getDb();
-    const owned = db.select({ id: vaults.id }).from(vaults).where(and(eq(vaults.chain, input.chain), eq(vaults.ownerAddress, input.ownerAddress)));
-    return db.select().from(alerts).where(sql`${alerts.vaultId} in ${owned}`).orderBy(desc(alerts.createdAt)).limit(100);
-  }),
-});
 
-export const monitoringBurnAmount = MONITORING_BURN_QSHIFT;
-export const deploymentAddressEntropy = () => randomBytes(32).toString("hex");
-export type { secretHashSchema };
+  tokenInfo: publicQuery.query(() => readQshiftMint()),
+
+  scanWallet: publicQuery
+    .input(z.object({ chain: chainSchema, address: z.string().trim().min(32).max(128) }))
+    .query(async ({ input }) => {
+      if (!validAddress(input.chain, input.address)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a valid address for the selected network" });
+      }
+      try {
+        const [chainData, ownerVaults] = await Promise.all([
+          input.chain === "ethereum" ? readEthereumWallet(input.address) : readSolanaWallet(input.address),
+          getDb().select().from(vaults).where(and(eq(vaults.chain, input.chain), eq(vaults.ownerAddress, input.address), ne(vaults.status, "closed"))),
+        ]);
+        const monitoredVaults = ownerVaults.filter((vault) => vault.monitoringEnabled).length;
+        const confirmedVaults = ownerVaults.length;
+        const setupScore = confirmedVaults > 0 ? 75 + (monitoredVaults > 0 ? 25 : 0) : 0;
+        const findings = [
+          confirmedVaults > 0
+            ? `${confirmedVaults} confirmed QSHIFT vault${confirmedVaults === 1 ? "" : "s"} found for this wallet.`
+            : "No confirmed QSHIFT vault is linked to this wallet yet.",
+          chainData.hasActivity
+            ? "Public transaction activity detected. Review long-term key exposure and recovery readiness."
+            : "No outgoing activity was observed in the public data checked.",
+          monitoredVaults > 0
+            ? "Monitoring is active for at least one confirmed vault."
+            : "Monitoring is not active for the confirmed vaults found.",
+        ];
+        return {
+          chain: input.chain,
+          address: input.address,
+          balance: chainData.balance,
+          assetSymbol: input.chain === "ethereum" ? ("ETH" as const) : ("SOL" as const),
+          accountKind: chainData.accountKind,
+          hasActivity: chainData.hasActivity,
+          confirmedVaults,
+          monitoredVaults,
+          setupScore,
+          observedAt: new Date(),
+          findings,
+        };
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "The network could not be reached. Check the address or try again shortly.",
+          cause: error,
+        });
+      }
+    }),
+
+  publicStats: publicQuery.query(async () => {
+    const [allVaults, burns] = await Promise.all([
+      getDb().select().from(vaults).where(ne(vaults.status, "closed")),
+      getDb().select().from(serviceEvents).where(inArray(serviceEvents.status, ["burned", "consumed"])), 
+    ]);
+    const burned = burns.reduce((total, event) => total + Number(event.qshiftAmount ?? 0), 0);
+    return {
+      confirmedVaults: allVaults.length,
+      monitoredVaults: allVaults.filter((vault) => vault.monitoringEnabled).length,
+      burnedQshift: burned.toLocaleString("en-US", { maximumFractionDigits: 4 }),
+      solanaVaults: allVaults.filter((vault) => vault.chain === "solana").length,
+      ethereumVaults: allVaults.filter((vault) => vault.chain === "ethereum").length,
+    };
+  }),
+
+  listVaults: publicQuery
+    .input(z.object({ chain: chainSchema, address: z.string().trim().min(32).max(128) }))
+    .query(async ({ input }) => {
+      if (!validAddress(input.chain, input.address)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid owner address" });
+      }
+      return getDb().select().from(vaults)
+        .where(and(eq(vaults.chain, input.chain), eq(vaults.ownerAddress, input.address)))
+        .orderBy(desc(vaults.createdAt));
+    }),
+
+  listAlerts: publicQuery
+    .input(z.object({ chain: chainSchema, address: z.string().trim().min(32).max(128) }))
+    .query(async ({ input }) => {
+      if (!validAddress(input.chain, input.address)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid owner address" });
+      }
+      return getDb().select().from(alerts)
+        .where(and(eq(alerts.chain, input.chain), eq(alerts.ownerAddress, input.address)))
+        .orderBy(desc(alerts.createdAt)).limit(100);
+    }),
+
+  syncVault: publicQuery
+    .input(z.object({ chain: chainSchema, vaultAddress: z.string().trim().min(32).max(128) }))
+    .mutation(async ({ input }) => {
+      if (!validAddress(input.chain, input.vaultAddress)) throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid vault address" });
+      const [vault] = await getDb().select().from(vaults).where(and(eq(vaults.chain, input.chain), eq(vaults.vaultAddress, input.vaultAddress))).limit(1);
+      if (!vault) throw new TRPCError({ code: "NOT_FOUND", message: "Vault is not registered" });
+      return synchronizeVault(vault);
+    }),
+
+  syncMonitored: publicQuery
+    .input(ownerInput)
+    .mutation(async ({ input }) => {
+      if (!validAddress(input.chain, input.address)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid owner address" });
+      }
+      const monitored = await getDb().select().from(vaults).where(and(
+        eq(vaults.chain, input.chain),
+        eq(vaults.ownerAddress, input.address),
+        eq(vaults.monitoringEnabled, true),
+        ne(vaults.status, "closed"),
+      ));
+      const results = [];
+      for (const vault of monitored) results.push(await synchronizeVault(vault));
+      return { checked: results.length, results, checkedAt: new Date() };
+    }),
+
+  listMonitoringCredits: publicQuery
+    .input(ownerInput)
+    .query(async ({ input }) => {
+      if (!validAddress(input.chain, input.address)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid owner address" });
+      }
+      const ownedVaults = await getDb().select({ vaultAddress: vaults.vaultAddress }).from(vaults).where(and(
+        eq(vaults.chain, input.chain),
+        eq(vaults.ownerAddress, input.address),
+      ));
+      if (ownedVaults.length === 0) return [];
+      return getDb().select().from(serviceEvents).where(and(
+        eq(serviceEvents.chain, input.chain),
+        eq(serviceEvents.eventType, "monitoring"),
+        inArray(serviceEvents.vaultAddress, ownedVaults.map((vault) => vault.vaultAddress)),
+      )).orderBy(desc(serviceEvents.createdAt)).limit(100);
+    }),
+
+  recordBurn: publicQuery
+    .input(z.object({
+      chain: z.literal("solana"),
+      address: z.string().trim().min(32).max(64),
+      vaultAddress: z.string().trim().min(32).max(64),
+      txHash: z.string().trim().min(64).max(128),
+    }))
+    .mutation(async ({ input }) => {
+      if (!validAddress("solana", input.address) || !validAddress("solana", input.vaultAddress)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid Solana address" });
+      }
+      const [vault] = await getDb().select().from(vaults).where(and(
+        eq(vaults.chain, "solana"),
+        eq(vaults.vaultAddress, input.vaultAddress),
+        eq(vaults.ownerAddress, input.address),
+      )).limit(1);
+      if (!vault) throw new TRPCError({ code: "NOT_FOUND", message: "The burn must belong to one of your confirmed vaults" });
+      const [existing] = await getDb().select().from(serviceEvents).where(eq(serviceEvents.paymentTxHash, input.txHash)).limit(1);
+      if (existing) {
+        if (existing.vaultAddress !== input.vaultAddress || existing.eventType !== "monitoring") {
+          throw new TRPCError({ code: "CONFLICT", message: "This transaction is already assigned to another service" });
+        }
+        return { ok: true as const, status: existing.status, txHash: input.txHash };
+      }
+      const burn = await verifyQshiftBurn({ signature: input.txHash, owner: input.address });
+      try {
+        await getDb().insert(serviceEvents).values({
+          chain: "solana",
+          eventType: "monitoring",
+          vaultAddress: input.vaultAddress,
+          paymentTxHash: input.txHash,
+          burnTxHash: input.txHash,
+          qshiftAmount: burn.amount,
+          status: "burned",
+        });
+      } catch (error) {
+        const [raced] = await getDb().select().from(serviceEvents).where(eq(serviceEvents.paymentTxHash, input.txHash)).limit(1);
+        if (!raced || raced.vaultAddress !== input.vaultAddress) throw error;
+      }
+      return { ok: true as const, status: "burned" as const, txHash: input.txHash };
+    }),
+
+  requestChallenge: publicQuery
+    .input(monitoringInput)
+    .mutation(async ({ input }) => {
+      if (!validAddress(input.chain, input.address) || !validAddress(input.chain, input.vaultAddress)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid wallet or vault address" });
+      }
+      const [vault] = await getDb().select().from(vaults).where(and(
+        eq(vaults.chain, input.chain),
+        eq(vaults.vaultAddress, input.vaultAddress),
+        eq(vaults.ownerAddress, input.address),
+      )).limit(1);
+      if (!vault) throw new TRPCError({ code: "NOT_FOUND", message: "Only the vault owner can change monitoring" });
+      const nonce = newNonce();
+      const action = `monitoring:${input.enabled ? "enable" : "disable"}:${input.vaultAddress}`;
+      const expiresAt = new Date(Date.now() + 5 * 60_000);
+      await getDb().insert(authChallenges).values({
+        chain: input.chain,
+        address: input.address,
+        nonce,
+        action,
+        expiresAt,
+      });
+      return { nonce, message: challengeMessage({ chain: input.chain, address: input.address, action, nonce }), expiresAt };
+    }),
+
+  setMonitoring: publicQuery
+    .input(monitoringInput.extend({
+      nonce: z.string().regex(/^[a-f0-9]{48}$/),
+      signature: z.string().trim().min(128).max(160),
+      burnTxHash: z.string().trim().min(64).max(128).optional(),
+    }))
+    .mutation(async ({ input }) => {
+      const action = `monitoring:${input.enabled ? "enable" : "disable"}:${input.vaultAddress}`;
+      const [challenge] = await getDb().select().from(authChallenges).where(and(
+        eq(authChallenges.nonce, input.nonce),
+        eq(authChallenges.chain, input.chain),
+        eq(authChallenges.address, input.address),
+        eq(authChallenges.action, action),
+        isNull(authChallenges.usedAt),
+      )).limit(1);
+      if (!challenge || challenge.expiresAt.getTime() <= Date.now()) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "This authorization expired or was already used. Request a new signature." });
+      }
+      const valid = await verifyWalletSignature({
+        chain: input.chain,
+        address: input.address,
+        message: challengeMessage({ chain: input.chain, address: input.address, action, nonce: input.nonce }),
+        signature: input.signature,
+      });
+      if (!valid) throw new TRPCError({ code: "UNAUTHORIZED", message: "The wallet signature is invalid" });
+      if (input.chain === "solana" && input.enabled && !input.burnTxHash) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A verified QSHIFT burn is required for Solana monitoring activation" });
+      }
+
+      return getDb().transaction(async (tx) => {
+        const consumed = await tx.update(authChallenges).set({ usedAt: new Date() }).where(and(
+          eq(authChallenges.id, challenge.id),
+          isNull(authChallenges.usedAt),
+          gt(authChallenges.expiresAt, new Date()),
+        ));
+        const header = Array.isArray(consumed) ? consumed[0] : consumed;
+        if (!("affectedRows" in header) || header.affectedRows !== 1) {
+          throw new TRPCError({ code: "CONFLICT", message: "This authorization was already used" });
+        }
+        const [vault] = await tx.select().from(vaults).where(and(
+          eq(vaults.chain, input.chain),
+          eq(vaults.vaultAddress, input.vaultAddress),
+          eq(vaults.ownerAddress, input.address),
+        )).limit(1);
+        if (!vault) throw new TRPCError({ code: "NOT_FOUND", message: "Vault not found for this owner" });
+        if (input.chain === "solana" && input.enabled) {
+          const [credit] = await tx.select().from(serviceEvents).where(and(
+            eq(serviceEvents.paymentTxHash, input.burnTxHash!),
+            eq(serviceEvents.chain, "solana"),
+            eq(serviceEvents.eventType, "monitoring"),
+            eq(serviceEvents.vaultAddress, input.vaultAddress),
+            eq(serviceEvents.status, "burned"),
+          )).limit(1);
+          if (!credit) throw new TRPCError({ code: "BAD_REQUEST", message: "The QSHIFT burn is not registered or was already consumed" });
+          const used = await tx.update(serviceEvents).set({ status: "consumed" }).where(and(
+            eq(serviceEvents.id, credit.id),
+            eq(serviceEvents.status, "burned"),
+          ));
+          const usedHeader = Array.isArray(used) ? used[0] : used;
+          if (!("affectedRows" in usedHeader) || usedHeader.affectedRows !== 1) {
+            throw new TRPCError({ code: "CONFLICT", message: "This monitoring burn was already consumed" });
+          }
+        }
+        await tx.update(vaults).set({ monitoringEnabled: input.enabled }).where(eq(vaults.id, vault.id));
+        return { ok: true as const, enabled: input.enabled, vaultAddress: input.vaultAddress };
+      });
+    }),
+
+  registerVault: publicQuery
+    .input(z.object({
+      chain: chainSchema,
+      ownerAddress: z.string().trim().min(32).max(128),
+      recoveryAddress: z.string().trim().min(32).max(128),
+      vaultAddress: z.string().trim().min(32).max(128),
+      commitmentHash: hashSchema,
+      vaultSalt: hashSchema,
+      recoveryDelaySeconds: z.number().int().min(300).max(31_536_000),
+      activationTxHash: z.string().trim().min(32).max(128),
+    }).superRefine((input, context) => {
+      for (const [field, value] of [["ownerAddress", input.ownerAddress], ["recoveryAddress", input.recoveryAddress], ["vaultAddress", input.vaultAddress]] as const) {
+        if (!validAddress(input.chain, value)) context.addIssue({ code: "custom", path: [field], message: "Invalid address" });
+      }
+    }))
+    .mutation(async ({ input }) => {
+      try {
+        const [existing] = await getDb().select().from(vaults).where(eq(vaults.vaultAddress, input.vaultAddress)).limit(1);
+        if (existing) {
+          const matches = existing.chain === input.chain
+            && existing.ownerAddress.toLowerCase() === input.ownerAddress.toLowerCase()
+            && existing.recoveryAddress.toLowerCase() === input.recoveryAddress.toLowerCase()
+            && existing.commitmentHash.toLowerCase() === input.commitmentHash.toLowerCase()
+            && existing.recoveryDelaySeconds === input.recoveryDelaySeconds
+            && existing.activationTxHash === input.activationTxHash;
+          if (!matches) throw new Error("This vault address is already registered with different parameters");
+          return { ok: true as const, vaultAddress: input.vaultAddress };
+        }
+        if (input.chain === "ethereum") {
+          await verifyEthereumVault({
+            owner: input.ownerAddress,
+            vault: input.vaultAddress,
+            recovery: input.recoveryAddress,
+            commitment: input.commitmentHash,
+            delaySeconds: input.recoveryDelaySeconds,
+            txHash: input.activationTxHash,
+          });
+        } else {
+          await verifySolanaVault({
+            owner: input.ownerAddress,
+            vault: input.vaultAddress,
+            recovery: input.recoveryAddress,
+            commitment: input.commitmentHash,
+            delaySeconds: input.recoveryDelaySeconds,
+            txHash: input.activationTxHash,
+            salt: input.vaultSalt,
+          });
+        }
+        await getDb().insert(vaults).values({
+          chain: input.chain,
+          ownerAddress: input.ownerAddress,
+          recoveryAddress: input.recoveryAddress,
+          vaultAddress: input.vaultAddress,
+          commitmentHash: input.commitmentHash,
+          recoveryDelaySeconds: input.recoveryDelaySeconds,
+          activationTxHash: input.activationTxHash,
+          status: "active",
+        });
+        return { ok: true as const, vaultAddress: input.vaultAddress };
+      } catch (error) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: error instanceof Error ? error.message : "Vault verification failed",
+        });
+      }
+    }),
+});
