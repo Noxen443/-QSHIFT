@@ -2,7 +2,7 @@ import { Keypair } from "@solana/web3.js";
 import nacl from "tweetnacl";
 import { privateKeyToAccount } from "viem/accounts";
 import { describe, expect, it } from "vitest";
-import { challengeMessage, verifyWalletSignature } from "../api/services/auth";
+import { challengeMessage, verifyWalletSignature } from "../server/services/auth";
 
 function bytesToHex(bytes: Uint8Array) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");

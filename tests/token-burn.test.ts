@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractQshiftBurnAmounts } from "../api/services/token";
+import { extractQshiftBurnAmounts } from "../server/services/token";
 
 const owner = "4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vigw";
 const mint = "4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vigw";

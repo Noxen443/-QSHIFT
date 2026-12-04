@@ -1,2 +1,2 @@
-export * from "./errors";
-export * from "./qshift";
+export * from "./errors.js";
+export * from "./qshift.js";
