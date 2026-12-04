@@ -82,7 +82,7 @@ export const qshiftRouter = createRouter({
       } catch (error) {
         if (error instanceof TRPCError) throw error;
         throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
+          code: "SERVICE_UNAVAILABLE",
           message: "The network could not be reached. Check the address or try again shortly.",
           cause: error,
         });

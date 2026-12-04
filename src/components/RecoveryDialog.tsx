@@ -34,6 +34,10 @@ export function RecoveryDialog({ vault, onClose }: { vault: VaultView | null; on
     if (vault.chain === "ethereum" && tokens.some((token) => !isAddress(token))) {
       return toast.error("Enter valid ERC-20 contract addresses separated by commas");
     }
+    const programId = config.data?.solanaProgramId ?? null;
+    if (vault.chain === "solana" && !programId) {
+      return toast.error("The Solana vault program is not configured yet. Try again once the deployment status is loaded.");
+    }
     setBusy(action);
     try {
       const transactionHash = vault.chain === "ethereum"
@@ -42,7 +46,7 @@ export function RecoveryDialog({ vault, onClose }: { vault: VaultView | null; on
             payer: wallet.address,
             vaultAddress: vault.vaultAddress,
             recoveryAddress: vault.recoveryAddress,
-            programId: config.data?.solanaProgramId ?? "",
+            programId: programId!,
             action: action === "requestRecovery" ? "request_recovery" : action === "executeRecovery" ? "execute_recovery" : "withdraw",
             secret: secret as `0x${string}`,
           });

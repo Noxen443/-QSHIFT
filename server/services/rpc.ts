@@ -1,4 +1,4 @@
-import { PublicKey } from "@solana/web3.js";
+import { PublicKey, SystemProgram } from "@solana/web3.js";
 import { createPublicClient, formatEther, http, isAddress } from "viem";
 import { mainnet } from "viem/chains";
 import { withSolanaConnection } from "./solana.js";
@@ -38,10 +38,19 @@ export async function readSolanaWallet(address: string) {
       connection.getAccountInfo(key),
       connection.getSignaturesForAddress(key, { limit: 1 }),
     ]);
-    const isProgram = account?.executable ?? false;
+    // Every funded account has account info, so "has an account" is not the
+    // same as "is a contract". Only accounts owned by a program other than the
+    // System Program (PDAs, token accounts, ...) are program-controlled.
+    const accountKind = !account
+      ? ("unfunded" as const)
+      : account.executable
+        ? ("program" as const)
+        : account.owner.equals(SystemProgram.programId)
+          ? ("wallet" as const)
+          : ("contract" as const);
     return {
       balance: `${(balance / 1_000_000_000).toLocaleString("en-US", { maximumFractionDigits: 6 })} SOL`,
-      accountKind: isProgram ? ("program" as const) : account ? ("contract" as const) : ("wallet" as const),
+      accountKind,
       hasActivity: signatures.length > 0,
     };
   });

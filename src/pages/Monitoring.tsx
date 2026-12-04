@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, AlertTriangle, Bell, CheckCircle2, Clock3, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/EmptyState";
@@ -38,13 +38,23 @@ export default function Monitoring() {
     }
   }, [alerts, syncMonitored, vaults, wallet.address, wallet.chain]);
 
+  // The interval reads the latest runChecks through a ref. runChecks closes over
+  // query/mutation objects that change identity on every render, so depending on
+  // it directly tore the interval down and recreated it on each render, which
+  // kept pushing the "every 60 seconds" check further away.
+  const latestRunChecks = useRef(runChecks);
   useEffect(() => {
-    if (!enabled || !vaults.data?.some((vault) => vault.monitoringEnabled && vault.status !== "closed")) return;
+    latestRunChecks.current = runChecks;
+  }, [runChecks]);
+
+  const hasMonitoredVault = Boolean(vaults.data?.some((vault) => vault.monitoringEnabled && vault.status !== "closed"));
+  useEffect(() => {
+    if (!enabled || !hasMonitoredVault) return;
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void runChecks(false);
+      if (document.visibilityState === "visible") void latestRunChecks.current(false);
     }, 60_000);
     return () => window.clearInterval(timer);
-  }, [enabled, runChecks, vaults.data]);
+  }, [enabled, hasMonitoredVault]);
 
   async function toggleMonitoring(vaultAddress: string, nextEnabled: boolean) {
     if (!wallet.chain || !wallet.address) return;

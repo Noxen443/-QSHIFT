@@ -39,25 +39,30 @@ pub mod qshift_vault {
     }
 
     pub fn withdraw(ctx: Context<Withdraw>, secret: [u8; 32]) -> Result<()> {
+        // Read the PDA key before taking the mutable borrow: reading it through
+        // `ctx.accounts.vault` while `vault` is live is a borrow-check error.
+        let vault_key = ctx.accounts.vault.key();
         let vault = &mut ctx.accounts.vault;
         require!(!vault.closed, VaultError::VaultClosed);
-        require!(matches_secret(vault, &ctx.accounts.vault.key(), &secret), VaultError::InvalidSecret);
+        require!(matches_secret(vault, &vault_key, &secret), VaultError::InvalidSecret);
         close_and_send_native(vault, &ctx.accounts.recovery)
     }
 
     pub fn request_recovery(ctx: Context<RequestRecovery>, secret: [u8; 32]) -> Result<()> {
+        let vault_key = ctx.accounts.vault.key();
         let vault = &mut ctx.accounts.vault;
         require!(!vault.closed, VaultError::VaultClosed);
-        require!(matches_secret(vault, &ctx.accounts.vault.key(), &secret), VaultError::InvalidSecret);
+        require!(matches_secret(vault, &vault_key, &secret), VaultError::InvalidSecret);
         require!(vault.recovery_requested_at == 0, VaultError::RecoveryAlreadyRequested);
         vault.recovery_requested_at = Clock::get()?.unix_timestamp;
         Ok(())
     }
 
     pub fn execute_recovery(ctx: Context<ExecuteRecovery>, secret: [u8; 32]) -> Result<()> {
+        let vault_key = ctx.accounts.vault.key();
         let vault = &mut ctx.accounts.vault;
         require!(!vault.closed, VaultError::VaultClosed);
-        require!(matches_secret(vault, &ctx.accounts.vault.key(), &secret), VaultError::InvalidSecret);
+        require!(matches_secret(vault, &vault_key, &secret), VaultError::InvalidSecret);
         require!(vault.recovery_requested_at > 0, VaultError::RecoveryNotRequested);
         let available_at = vault
             .recovery_requested_at
@@ -150,7 +155,7 @@ pub struct Vault {
 }
 
 impl Vault {
-    // Keep this serialization order aligned with api/services/sync.ts:
+    // Keep this serialization order aligned with server/services/sync.ts and verify.ts:
     // timestamp at byte 144, closed flag at byte 152.
     pub const LEN: usize = 8 + 32 + 32 + 32 + 8 + 32 + 8 + 1 + 1;
 }

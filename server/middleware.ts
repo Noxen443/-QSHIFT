@@ -21,6 +21,12 @@ const t = initTRPC.context<TrpcContext>().create({
         error: error.message,
         stack: error.stack,
       });
+      // Never echo an unexpected failure to the browser: a database or RPC
+      // error message carries the failed SQL, table names or host details.
+      // The full message is in the server log above; the caller gets a stable,
+      // generic text. Deliberate user-facing failures use other codes
+      // (BAD_REQUEST, NOT_FOUND, SERVICE_UNAVAILABLE, ...) and pass through.
+      return { ...shape, message: "Internal server error. Please try again shortly." };
     }
     return shape;
   },

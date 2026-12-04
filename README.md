@@ -1,73 +1,105 @@
-# React + TypeScript + Vite
+# QSHIFT Protection Console
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Non-custodial recovery vaults and wallet readiness for **Solana** and **Ethereum**.
 
-Currently, two official plugins are available:
+QSHIFT separates everyday wallet access from the ability to empty a vault. A vault is
+controlled by two independent proofs: the owner wallet and a recovery secret that is
+generated in the browser and never leaves the user's device. Every vault has a fixed
+recovery destination and a recovery delay that nobody, including QSHIFT, can change.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## What is in this repository
 
-## React Compiler
+| Path | Purpose |
+| --- | --- |
+| `src/` | React 19 + Vite + Tailwind frontend (landing page and protection console) |
+| `server/` | Hono + tRPC backend: wallet scans, vault registry, monitoring, burn verification |
+| `db/` | Drizzle ORM schema and SQL migrations (MySQL) |
+| `contracts/` | Shared TypeScript types, constants and ABIs used by both frontend and backend |
+| `contracts-evm/` | Solidity sources: `QShiftVaultFactory` / `QShiftVault` (CREATE2 vaults) and a test token |
+| `programs/qshift-vault/` | Anchor (Rust) program: PDA vaults with timed recovery on Solana |
+| `tests/` | Vitest suites: EVM vault behaviour on Ganache, wallet signature auth, burn parsing |
+| `api/` | Vercel serverless entry that mounts the Hono app under `/api/*` |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Requirements
 
-## Expanding the ESLint configuration
+- Node.js 20 or newer and npm
+- A MySQL database (PlanetScale or any MySQL 8 instance) for the registry
+- Optional: Rust + Anchor 0.30.1 and the Solana CLI to build and deploy the program
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Local development
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm ci
+cp .env.example .env        # fill in DATABASE_URL at least
+npm run db:migrate          # creates the vaults, alerts, service_events and auth_challenges tables
+npm run dev                 # http://localhost:3000 (frontend + /api on the same port)
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Without `DATABASE_URL` the UI still renders and the public readers work, but any route
+that touches the registry (vault lists, stats, monitoring) returns an error.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Scripts
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Vite dev server with the Hono API mounted at `/api` |
+| `npm run check` | TypeScript type check for app, server and config |
+| `npm run lint` | ESLint |
+| `npm test` | Compiles the Solidity contracts, then runs the Vitest suites |
+| `npm run build` | Builds the SPA to `dist/public` and the Node server bundle to `dist/boot.js` |
+| `npm start` | Serves the production build with Node (`NODE_ENV=production`, port `PORT` or 3000) |
+| `npm run db:generate` / `db:migrate` / `db:push` | Drizzle Kit migration commands |
+| `npm run compile:evm` | Recompiles `contracts-evm/*.sol` into `src/generated/*.json` |
+
+## Environment variables
+
+See `.env.example` for the full list. In short:
+
+- `DATABASE_URL` is the only variable required in production.
+- `VITE_EVM_FACTORY_ADDRESS`, `VITE_SOLANA_PROGRAM_ID` and `VITE_QSHIFT_MINT` turn on
+  vault creation, monitoring activation and token info. Until they are set, the console
+  shows every dependent feature as **pending** and never requests a signature.
+- `ETHEREUM_RPC_URL`, `SOLANA_RPC_URL` and `VITE_SOLANA_RPC_URL` override the public RPC
+  endpoints. Recommended for production to avoid public rate limits.
+
+## Deploying
+
+### Vercel
+
+The repository is ready for Vercel: `vercel.json` builds the SPA from `dist/public` and
+routes `/api/*` to the serverless function in `api/[...path].ts`. Set the environment
+variables above in the Vercel project, then deploy. Run `npm run db:migrate` once against
+the production database before the first deploy.
+
+### Standalone Node
+
+```bash
+npm ci
+npm run build
+NODE_ENV=production DATABASE_URL=... node dist/boot.js
 ```
+
+The server serves the SPA, the API and a client log sink from one port.
+
+## Going live with real vaults
+
+Vault features are intentionally disabled until the official deployments exist:
+
+1. **Ethereum**: deploy `contracts-evm/QShiftVaultFactory.sol` to mainnet (any tool that
+   targets Solidity 0.8.24+, EVM `shanghai`). Set `VITE_EVM_FACTORY_ADDRESS`.
+2. **Solana**: build the Anchor program in `programs/qshift-vault` with `anchor build`,
+   deploy it, update `declare_id!` and `Anchor.toml` with the deployed program id, and set
+   `VITE_SOLANA_PROGRAM_ID`.
+3. **Token**: create the QSHIFT SPL mint and set `VITE_QSHIFT_MINT`.
+4. Have the contracts and program audited before accepting real funds.
+
+## Security model (summary)
+
+- The recovery secret and vault salt are generated with `crypto.getRandomValues` in the
+  browser. Only a keccak commitment is sent on-chain; the backend never receives the secret.
+- Immediate withdrawal needs the owner signature **and** the secret. Timed recovery needs
+  the secret, then the configured delay, and always pays out to the fixed recovery address.
+- Monitoring activation on Solana requires a verified burn of 1 QSHIFT by the vault owner
+  plus a single-use signed challenge. Withdrawal and recovery never require QSHIFT.
+- The backend registers a vault only after reading the confirmed transaction and the
+  on-chain account or contract state.

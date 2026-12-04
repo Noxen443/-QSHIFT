@@ -9,8 +9,9 @@ function required(name: string): string {
 }
 
 export const env = {
-  appId: required("APP_ID"),
-  appSecret: required("APP_SECRET"),
   isProduction: process.env.NODE_ENV === "production",
+  // The only secret the backend needs. Chain addresses and RPC URLs are read
+  // where they are used (server/services/config.ts, solana.ts, rpc.ts) and are
+  // optional: vault features stay "pending" until they are configured.
   databaseUrl: required("DATABASE_URL"),
 };
