@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QSHIFT — One key is not an exit plan</title>
+<link rel="stylesheet" href="lib/brand.css" />
+<style>
+  .rule-title { font-size: 104px; }
+  .rule-desc { font-family: Inter, sans-serif; font-size: 30px; line-height: 1.35; color: rgba(250,250,250,.6); max-width: 900px; }
+  .node { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 26px; }
+  .node .k { font-family: JB; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: rgba(250,250,250,.45); }
+  .node .v { font-family: RC; font-weight: 700; font-size: 34px; letter-spacing: -.02em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="lib/engine.js"></script>
+<script>
+const D = (window.DURATION = 27.5);
+const stage = document.getElementById('stage');
+const URL_TEXT = 'qshift-flax.vercel.app';
+
+function geometry(t) {
+  const len = 2200;
+  const off = len * (1 - E.outCubic(E.p(t, 0, 6)));
+  return `<svg class="abs" style="inset:0;opacity:.4" viewBox="0 0 1080 1080" fill="none">
+    <path d="M-60 900L230 610H420L700 330M520 1140L800 860H960L1140 680" stroke="rgba(142,212,98,.25)" stroke-width="1.5"
+      stroke-dasharray="${len}" stroke-dashoffset="${off}"/>
+    <circle cx="700" cy="330" r="6" fill="#090909" stroke="#8ed462" opacity="${E.p(t, 2, .5)}"/>
+    <circle cx="800" cy="860" r="6" fill="#090909" stroke="#8ed462" opacity="${E.p(t, 3, .5)}"/>
+  </svg>`;
+}
+
+// ---------- 01 / The problem ----------
+function sceneSinglePoint(t) {
+  const a = E.win(t, 0, 3.8, 0, 0.3);
+  if (!a) return '';
+  const up = E.inCubic(E.p(t, 3.5, 0.3)) * 50;
+  return `<div class="abs" style="left:64px;right:64px;top:150px;opacity:${a};transform:translateY(${-up}px)">
+    <div class="mono lime" style="font-size:17px">${E.type('[ The real problem ]', E.p(t, 0.05, 0.5))}</div>
+    <div class="display" style="font-size:128px;margin-top:40px">
+      ${E.line(t, 0.25, 'One seed phrase.')}
+      ${E.line(t, 0.6, 'One hot wallet.')}
+      ${E.line(t, 0.95, 'One device.')}
+    </div>
+    <div style="margin-top:46px;height:3px;background:var(--red);width:${E.outExpo(E.p(t, 1.7, 0.7)) * 100}%"></div>
+    <div class="display" style="font-size:70px;margin-top:32px;line-height:.95">
+      ${E.line(t, 1.9, '<span class="red">= A single point of failure</span>')}
+      ${E.line(t, 2.2, 'with a portfolio attached.')}
+    </div>
+  </div>`;
+}
+
+function sceneHits(t) {
+  const hits = [['Lost', 'phone.'], ['Leaked', 'seed.'], ['Wrong', 'click.']];
+  let html = '';
+  hits.forEach((w, i) => {
+    const s = 3.8 + i * 0.75;
+    const lt = t - s;
+    if (lt < 0 || lt >= 0.75) return;
+    const glitch = lt < 0.17;
+    const r = E.rng(Math.floor(t * 30) * 13 + i * 31 + 7);
+    const dx = glitch ? (r() - 0.5) * 60 : 0;
+    const sc = 1 + 0.12 * (1 - E.outCubic(E.clamp(lt / 0.35)));
+    const clipA = r() * 55, clipB = r() * 35;
+    html += `<div class="abs" style="inset:0;background:rgba(255,112,93,${0.24 * (1 - E.clamp(lt / 0.25))})"></div>
+      <div class="abs mono red" style="left:64px;top:150px;font-size:17px">Today / access loss — 0${i + 1}/03</div>
+      <div class="abs display" style="left:0;right:0;top:540px;text-align:center;font-size:250px;transform:translateY(-50%) scale(${sc})">
+        ${glitch ? `<div class="abs" style="left:0;right:0;top:0;color:var(--lime);transform:translateX(${dx}px);opacity:.85;clip-path:inset(${clipA}% 0 ${clipB}% 0)">${w[0]}<br>${w[1]}</div>` : ''}
+        <div style="position:relative;transform:translateX(${-dx * 0.3}px)">${w[0]}<br><span class="red">${w[1]}</span></div>
+      </div>`;
+  });
+  return html;
+}
+
+function sceneCooked(t) {
+  const a = E.win(t, 6.05, 9.6, 0.05, 0.3);
+  if (!a) return '';
+  return `<div class="abs" style="left:64px;right:64px;top:170px;opacity:${a}">
+    <div class="display" style="font-size:124px">
+      ${E.line(t, 6.1, 'Your bags')}
+      ${E.line(t, 6.3, 'can be safe.')}
+    </div>
+    <div class="display red" style="font-size:124px;margin-top:64px">
+      ${E.line(t, 7.05, 'Your access')}
+      ${E.line(t, 7.25, 'can still be')}
+      ${E.line(t, 7.45, 'cooked.')}
+    </div>
+  </div>`;
+}
+
+// ---------- 02 / The response ----------
+function sceneBrandWipe(t) {
+  if (t < 9.45 || t > 11.5) return '';
+  const inP = E.inOut(E.p(t, 9.45, 0.4));
+  const outP = E.inOut(E.p(t, 11.1, 0.4));
+  const x = (1 - inP) * -1080 + outP * 1080;
+  const spin = E.outCubic(E.p(t, 9.8, 0.9)) * 180;
+  const textA = E.p(t, 9.85, 0.3);
+  return `<div class="abs" style="inset:0;background:var(--lime);z-index:25;transform:translateX(${x}px);color:var(--ink)">
+    <div class="abs" style="left:64px;top:160px;width:190px;height:190px;border:6px solid var(--ink);display:grid;place-items:center">
+      <div style="width:62px;height:62px;background:var(--ink);transform:rotate(${45 + spin}deg)"></div>
+      <div class="abs" style="right:-8px;top:-8px;width:20px;height:20px;background:var(--ink)"></div>
+    </div>
+    <div class="abs display" style="left:56px;top:440px;font-size:270px;letter-spacing:-.05em">
+      ${E.line(t, 9.85, 'QSHIFT/', 0.6)}
+    </div>
+    <div class="abs mono" style="left:64px;top:720px;font-size:22px;opacity:${textA};color:rgba(17,22,7,.7)">
+      ${E.type('Your independent exit plan', E.p(t, 10.05, 0.6))}
+    </div>
+    <div class="abs mono" style="left:64px;bottom:64px;font-size:15px;color:rgba(17,22,7,.55);opacity:${textA}">Non-custodial protection layer · Solana + Ethereum</div>
+  </div>`;
+}
+
+function ruleFrame(t, s, e, idx, titleHtml, desc, visual) {
+  const a = E.win(t, s, e, 0.2, 0.22);
+  if (!a) return '';
+  const lt = t - s;
+  const exit = E.inCubic(E.p(t, e - 0.22, 0.22)) * -40;
+  return `<div class="abs" style="inset:0;opacity:${a};transform:translateY(${exit}px)">
+    ${visual(lt)}
+    <div class="abs" style="left:64px;right:64px;top:600px">
+      <div class="mono lime" style="font-size:17px">${E.type(`Rule 0${idx} / 03`, E.p(lt, 0, 0.35))}</div>
+      <div class="display rule-title" style="margin-top:26px">
+        ${E.line(t, s + 0.08, titleHtml[0])}
+        ${E.line(t, s + 0.22, titleHtml[1])}
+      </div>
+      <div class="rule-desc" style="margin-top:30px;${E.rise(t, s + 0.45, 0.5, 20)}">${desc}</div>
+    </div>
+  </div>`;
+}
+
+function drawPath(d, p, color = '#8ed462', w = 2.5, len = 900) {
+  return `<path d="${d}" stroke="${color}" stroke-width="${w}" fill="none" stroke-dasharray="${len}" stroke-dashoffset="${len * (1 - p)}"/>`;
+}
+
+function visualTwoProofs(lt) {
+  const n1 = E.rise(lt, 0.05, 0.45, 20), n2 = E.rise(lt, 0.2, 0.45, 20);
+  const l1 = E.inOut(E.p(lt, 0.5, 0.55)), l2 = E.inOut(E.p(lt, 0.65, 0.55));
+  const locked = E.p(lt, 1.2, 0.2);
+  return `
+    <div class="node box" style="left:64px;top:170px;width:400px;height:130px;${n1}">
+      <span class="k">Factor A</span><span class="v">Owner wallet <span class="lime">✓</span></span></div>
+    <div class="node box" style="left:64px;top:350px;width:400px;height:130px;${n2}">
+      <span class="k">Factor B · born on your device</span><span class="v">Recovery secret <span class="lime">✓</span></span></div>
+    <svg class="abs" style="left:0;top:0" width="1080" height="600">
+      ${drawPath('M464 235 H600 L742 320', l1)}
+      ${drawPath('M464 415 H600 L742 340', l2)}
+    </svg>
+    <div class="abs" style="left:770px;top:240px;width:170px;height:170px;transform:rotate(45deg) scale(${0.85 + 0.15 * E.outCubic(locked)});
+      border:3px solid var(--lime);background:rgba(142,212,98,${0.08 + 0.85 * locked})"></div>
+    <div class="abs mono" style="left:770px;top:313px;width:170px;text-align:center;font-size:17px;font-weight:700;color:${locked > 0.5 ? 'var(--ink)' : 'var(--lime)'}">Vault</div>
+    <div class="abs mono" style="left:700px;top:470px;width:310px;text-align:center;font-size:14px;opacity:${locked}" ><span class="lime">A + B</span> <span class="dim">required to withdraw</span></div>`;
+}
+
+function visualFixedExit(lt) {
+  const v = E.riseT(lt, 0.05, 0.45, 20);
+  const l = E.inOut(E.p(lt, 0.35, 0.5));
+  const box = E.rise(lt, 0.6, 0.45, 20);
+  const atk = E.p(lt, 1.15, 0.35);
+  const rej = E.p(lt, 1.45, 0.2);
+  return `
+    <div class="abs" style="left:110px;top:250px;width:150px;height:150px;transform:rotate(45deg);border:3px solid var(--lime);background:rgba(142,212,98,.1);${v}"></div>
+    <div class="abs mono lime" style="left:110px;top:315px;width:150px;text-align:center;font-size:16px;font-weight:700">Vault</div>
+    <svg class="abs" style="left:0;top:0" width="1080" height="600">
+      ${drawPath('M300 325 H540', l, '#8ed462', 3, 260)}
+      <path d="M528 313 L544 325 L528 337" stroke="#8ed462" stroke-width="3" fill="none" opacity="${E.p(lt, 0.8, 0.1)}"/>
+      ${drawPath('M788 168 V238', atk, '#ff705d', 3, 80)}
+    </svg>
+    <div class="node box" style="left:560px;top:250px;width:456px;height:150px;border-color:rgba(142,212,98,.5);${box}">
+      <span class="k">Recovery address · fixed at creation</span>
+      <span class="v"><span style="font-family:JB;font-weight:500;font-size:30px;letter-spacing:0;text-transform:none">7xKp…9fQ2</span> <span class="lime" style="font-size:26px">· locked</span></span></div>
+    <div class="abs mono" style="left:623px;top:132px;width:330px;text-align:center;font-size:16px;color:var(--red);opacity:${atk}">
+      ${rej > 0 ? '<s>Swap to new address</s>' : 'Swap to new address?'}</div>
+    <div class="abs mono" style="left:700px;top:430px;width:210px;text-align:center;font-size:16px;font-weight:700;color:var(--red);opacity:${rej};transform:scale(${1.3 - 0.3 * E.outCubic(rej)})">✕ Rejected</div>`;
+}
+
+function visualTimedExit(lt) {
+  const fill = E.inOut(E.p(lt, 0.4, 1.4));
+  const secs = Math.round(72 * 3600 * (1 - fill));
+  const hh = String(Math.floor(secs / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+  const ss = String(secs % 60).padStart(2, '0');
+  const done = E.p(lt, 1.8, 0.2);
+  const nodes = [[110, 'Request', 'secret signs', 0.1], [540, 'Delay', 'you set it', 0.25], [970, 'Execute', 'fixed address', 0.4]];
+  return `
+    <div class="abs mono dim" style="left:0;right:0;top:150px;text-align:center;font-size:16px;${E.rise(lt, 0.05, 0.4, 10)}">Timelock · illustrative</div>
+    <div class="abs" style="left:0;right:0;top:185px;text-align:center;font-family:JB;font-weight:500;font-size:84px;letter-spacing:.02em;color:${done > 0.5 ? 'var(--lime)' : 'var(--fg)'};${E.rise(lt, 0.05, 0.4, 16)}">${hh}:${mm}:${ss}</div>
+    <div class="abs" style="left:110px;width:860px;top:398px;height:4px;background:rgba(250,250,250,.12)"></div>
+    <div class="abs" style="left:110px;width:${860 * fill}px;top:398px;height:4px;background:var(--lime)"></div>
+    ${nodes.map(([x, k, sub, d], i) => {
+      const on = i === 0 ? E.p(lt, 0.3, 0.1) : i === 1 ? E.p(lt, 0.9, 0.1) : done;
+      return `<div class="abs" style="left:${x - 14}px;top:386px;width:28px;height:28px;border:3px solid var(--lime);background:${on > 0.5 ? 'var(--lime)' : 'var(--bg)'};transform:rotate(45deg);${E.rise(lt, d, 0.3, 0).replace(/transform:[^;]+/, '')}"></div>
+        <div class="abs" style="left:${x - 150}px;width:300px;top:440px;text-align:center;${E.rise(lt, d + 0.05, 0.35, 12)}">
+          <div class="display" style="font-size:38px;font-weight:700">${k}</div>
+          <div class="mono dim" style="font-size:13px;margin-top:8px">${sub}</div></div>`;
+    }).join('')}`;
+}
+
+function sceneZeroToken(t) {
+  const s = 18.6, e = 21.6;
+  const a = E.win(t, s, e, 0.15, 0.3);
+  if (!a) return '';
+  const lt = t - s;
+  const r = E.rng(Math.floor(t * 30) * 17 + 3);
+  const digit = lt < 0.55 ? String(Math.floor(r() * 9) + 1) : '0';
+  const sc = lt < 0.55 ? 1 : 1 + 0.08 * (1 - E.outCubic(E.p(lt, 0.55, 0.3)));
+  const items = ['Withdrawal', 'Timed recovery', 'Disable monitoring'];
+  return `<div class="abs" style="inset:0;opacity:${a}">
+    <div class="abs display lime" style="left:40px;top:120px;font-size:640px;line-height:.8;transform:scale(${sc});transform-origin:30% 60%">${digit}</div>
+    <div class="abs" style="left:480px;right:64px;top:190px">
+      <div class="mono lime" style="font-size:17px">${E.type('[ Utility, not a toll ]', E.p(lt, 0.1, 0.4))}</div>
+      <div class="display" style="font-size:96px;margin-top:28px">
+        ${E.line(t, s + 0.2, 'QSHIFT tokens')}
+        ${E.line(t, s + 0.35, 'needed')}
+        ${E.line(t, s + 0.5, 'to exit.')}
+      </div>
+      <div style="margin-top:44px;border-top:1.5px solid rgba(250,250,250,.14)">
+        ${items.map((it, i) => `<div class="mono" style="display:flex;justify-content:space-between;font-size:17px;padding:18px 0;border-bottom:1.5px solid rgba(250,250,250,.14);${E.rise(t, s + 0.8 + i * 0.15, 0.4, 14)}">
+          <span class="dim">${it}</span><span class="lime">0 QSHIFT</span></div>`).join('')}
+      </div>
+    </div>
+    <div class="abs" style="left:64px;right:64px;top:850px;font-size:30px;line-height:1.35;color:rgba(250,250,250,.6);${E.rise(t, s + 1.4, 0.5, 16)}">
+      The token activates monitoring. It never buys back access to your assets.</div>
+  </div>`;
+}
+
+// ---------- 03 / Your call ----------
+function sceneHero(t) {
+  const s = 21.6;
+  if (t < s) return '';
+  const cta = E.rise(t, s + 1.6, 0.6, 24);
+  return `<div class="abs" style="left:64px;right:64px;top:200px">
+    <div class="mono lime" style="font-size:17px">${E.type('[ Your next block / your call ]', E.p(t, s, 0.6))}</div>
+    <div class="display" style="font-size:166px;margin-top:36px;line-height:.84">
+      ${E.line(t, s + 0.15, 'One key.')}
+      ${E.line(t, s + 0.4, '<span class="outline">Is not</span>', 0.6, '', 'text-align:right')}
+      ${E.line(t, s + 0.65, '<span class="lime">An exit plan.</span>')}
+    </div>
+    <div style="margin-top:64px;display:flex;align-items:center;gap:28px;${cta}">
+      <div class="display" style="background:var(--lime);color:var(--ink);font-size:46px;padding:24px 30px 20px;letter-spacing:-.02em">Scan any wallet →</div>
+      <div class="mono dim" style="font-size:16px;line-height:1.7">Free · read-only<br>No signature · no approval</div>
+    </div>
+    <div class="mono" style="margin-top:34px;font-size:30px;letter-spacing:.04em;text-transform:none;${E.rise(t, s + 2.0, 0.6, 16)}">${URL_TEXT}</div>
+  </div>`;
+}
+
+window.render = t => {
+  const act = t < 9.6 ? 1 : t < 21.6 ? 2 : 3;
+  const labels = { 1: '[ 01 / The problem ]', 2: '[ 02 / The response ]', 3: '[ 03 / Your call ]' };
+  const bottom = act === 3
+    ? { left: '<i class="dot"></i>Q-Score scanner: live on mainnet', right: 'Vaults: pending deployment' }
+    : act === 2 && t > 11.4
+      ? { left: 'Design preview · vaults not live yet', right: 'Status: pending deployment' }
+      : { left: 'Non-custodial protection layer', right: 'Solana + Ethereum' };
+
+  stage.innerHTML =
+    geometry(t) +
+    E.chrome(t, D, { label: labels[act], markSpin: E.outCubic(E.p(t, 9.6, 1)) * 180, ...bottom }) +
+    sceneSinglePoint(t) +
+    sceneHits(t) +
+    sceneCooked(t) +
+    ruleFrame(t, 11.4, 13.8, 1, ['Two proofs.', '<span class="lime">Not one.</span>'],
+      'Owner wallet + a recovery secret generated on your device. One leaked factor is not the whole vault.', visualTwoProofs) +
+    ruleFrame(t, 13.8, 16.2, 2, ['Fixed exit.', '<span class="lime">Locked early.</span>'],
+      'The recovery address is set when the vault is created. Nobody, including QSHIFT, can swap it later.', visualFixedExit) +
+    ruleFrame(t, 16.2, 18.6, 3, ['Timed exit.', '<span class="lime">Your way out.</span>'],
+      'Owner wallet gone? The secret starts a timelocked recovery to that fixed address. No support ticket.', visualTimedExit) +
+    sceneZeroToken(t) +
+    sceneHero(t) +
+    sceneBrandWipe(t);
+};
+window.render(0);
+</script>
+</body>
+</html>

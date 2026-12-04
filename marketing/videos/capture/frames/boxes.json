@@ -1,0 +1,51 @@
+{
+  "eth": {
+    "x": 389.84375,
+    "y": 337,
+    "w": 103.125,
+    "h": 44
+  },
+  "input": {
+    "x": 296,
+    "y": 433,
+    "w": 642.21875,
+    "h": 48
+  },
+  "run": {
+    "x": 950.21875,
+    "y": 433,
+    "w": 109.78125,
+    "h": 48
+  },
+  "score": {
+    "x": 296,
+    "y": 571,
+    "w": 286.5,
+    "h": 179
+  },
+  "balance": {
+    "x": 606.5,
+    "y": 595,
+    "w": 202.75,
+    "h": 53.5
+  },
+  "findings": {
+    "x": 296,
+    "y": 775,
+    "w": 764,
+    "h": 202
+  },
+  "download": {
+    "x": 296,
+    "y": 1001,
+    "w": 197.578125,
+    "h": 44
+  },
+  "pageHeight": 1085,
+  "view": {
+    "width": 1100,
+    "height": 900
+  },
+  "capturedAt": "2026-12-04T20:34:10.228Z",
+  "scan": "Connect wallet\n[ Q-SCORE ]\nInspect your protection setup\n\nA live, read-only mainnet scan. The score measures QSHIFT readiness — it is not a prediction or a guarantee of wallet security.\n\nSOLANA\nETHEREUM\nPUBLIC WALLET ADDRESS\nRun scan\n\nNo signature, approval or wallet connection is required to scan a public address.\n\nSETUP SCORE\n0\nout of 100\nBALANCE\n12,642.922903 ETH\nACCOUNT\nWallet\nVAULTS\n0\nMONITORED\n0\n01\n\nNo confirmed QSHIFT vault is linked to this wallet yet.\n\n02\n\nNo outgoing activity was observed in the public data checked.\n\n03\n\nMonitoring is not active for the confirmed vaults found.\n\nDownload scan report"
+}

@@ -1,0 +1,41 @@
+# Marketing QSHIFT — X
+
+| O quê | Onde |
+|---|---|
+| Estratégia (posicionamento, regras, cadência, bloqueios) | [`ESTRATEGIA-X.md`](ESTRATEGIA-X.md) |
+| 14 dias de posts prontos para copiar | [`POSTS-14-DIAS.md`](POSTS-14-DIAS.md) |
+| Vídeos finais (MP4 1080×1080, H.264) | `videos/out/` |
+| Imagens para posts, banner e avatar | `imagens/` |
+
+## Vídeos
+
+| Arquivo | Duração | Conteúdo |
+|---|---|---|
+| `qshift-01-one-key-teaser.mp4` | 27,5 s | O problema → 3 regras da QSHIFT → 0 token para sair → chamada para o scanner |
+| `qshift-02-how-it-works.mp4` | 39 s | Os 4 passos: segredo local, endereço previsto, saque com 2 fatores, recuperação com timelock |
+| `qshift-03-qscore-live-demo.mp4` | 25 s | Scan real no site ao vivo do endereço de queima `0x…dEaD` (12.642 ETH, nota 0) |
+
+### Editar e renderizar de novo
+
+Cada vídeo é uma página HTML (`videos/0X-*.html`) em que cada quadro é calculado a partir do tempo. Para mudar um texto, edite o HTML e rode:
+
+```bash
+cd marketing/videos
+node render.cjs 01-teaser.html out/qshift-01-one-key-teaser.mp4
+```
+
+Para conferir quadros sem renderizar tudo:
+
+```bash
+node render.cjs 01-teaser.html /tmp/check --stills=5,12,25
+```
+
+Requisitos: Node 22, Playwright com Chromium e ffmpeg. As fontes da marca (Roboto Condensed e JetBrains Mono, licença OFL) estão em `videos/assets/`.
+
+O vídeo 3 usa capturas reais do site. Para atualizar depois de mudanças na página `/app/security`:
+
+```bash
+node videos/capture/capture-qscore.cjs
+```
+
+Isso grava `videos/capture/frames/`; depois renderize o `03-qscore-demo.html`. Se o layout da página mudar, confira as caixas em `frames/boxes.json` contra as coordenadas em `B` no HTML.

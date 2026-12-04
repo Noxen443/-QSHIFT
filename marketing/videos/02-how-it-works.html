@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QSHIFT — How a QSHIFT exit works</title>
+<link rel="stylesheet" href="lib/brand.css" />
+<style>
+  .step-title { font-size: 98px; }
+  .desc { font-family: Inter, sans-serif; font-size: 29px; line-height: 1.34; color: rgba(250,250,250,.62); }
+  .k { font-family: JB; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: rgba(250,250,250,.45); }
+  .hex { font-family: JB; font-weight: 500; font-size: 22px; letter-spacing: .02em; color: var(--fg); white-space: nowrap; }
+  .slot { position: absolute; top: 590px; width: 268px; height: 170px; border: 2px solid rgba(250,250,250,.16);
+    display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; text-align: center; }
+  .slot .v { font-family: RC; font-weight: 700; font-size: 34px; letter-spacing: -.02em; text-transform: uppercase; line-height: 1; }
+  .op { position: absolute; top: 640px; width: 70px; text-align: center; font-family: RC; font-weight: 700; font-size: 64px; color: rgba(250,250,250,.4); }
+  .chipk { position: absolute; left: 64px; width: 330px; height: 74px; border: 1.5px solid rgba(250,250,250,.16); background: rgba(255,255,255,.02);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+  .chipk .v { font-family: JB; font-size: 18px; color: var(--fg); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="lib/engine.js"></script>
+<script>
+const D = (window.DURATION = 39);
+const stage = document.getElementById('stage');
+const URL_TEXT = 'qshift-flax.vercel.app';
+
+const hexOf = (seed, n = 64) => { const r = E.rng(seed); let o = ''; for (let i = 0; i < n; i++) o += '0123456789abcdef'[Math.floor(r() * 16)]; return o; };
+const SECRET = hexOf(11), SALT = hexOf(23), COMMIT = '0x' + hexOf(37), VAULT = '0x' + hexOf(41, 40);
+const short = (h, a = 6, b = 4) => h.slice(0, a) + '…' + h.slice(-b);
+
+const STEPS = [
+  { s: 3.2, e: 10.6 }, { s: 10.6, e: 17.8 }, { s: 17.8, e: 25.6 }, { s: 25.6, e: 33.0 },
+];
+
+function header(t, s, idx, title, desc) {
+  return `<div class="abs" style="left:64px;right:64px;top:136px">
+    <div class="mono lime" style="font-size:17px">${E.type(`Step 0${idx} / 04`, E.p(t, s, 0.35))}</div>
+    <div class="display step-title" style="margin-top:24px">
+      ${E.line(t, s + 0.08, title[0])}
+      ${E.line(t, s + 0.22, title[1])}
+    </div>
+    <div class="desc" style="margin-top:26px;${E.rise(t, s + 0.5, 0.5, 18)}">${desc}</div>
+  </div>`;
+}
+
+function stepWrap(t, i, inner) {
+  const { s, e } = STEPS[i];
+  const a = E.win(t, s, e, 0.2, 0.25);
+  if (!a) return '';
+  const exit = E.inCubic(E.p(t, e - 0.25, 0.25)) * -40;
+  return `<div class="abs" style="inset:0;opacity:${a};transform:translateY(${exit}px)">${inner(t - s, s)}</div>`;
+}
+
+// ---------- intro ----------
+function intro(t) {
+  const a = E.win(t, 0, 3.3, 0, 0.3);
+  if (!a) return '';
+  return `<div class="abs" style="left:64px;right:64px;top:210px;opacity:${a}">
+    <div class="mono lime" style="font-size:17px">${E.type('[ System, layer by layer ]', E.p(t, 0.05, 0.5))}</div>
+    <div class="display" style="font-size:172px;margin-top:40px;line-height:.84">
+      ${E.line(t, 0.2, 'How a')}
+      ${E.line(t, 0.42, 'QSHIFT exit')}
+      ${E.line(t, 0.64, '<span class="lime">works.</span>')}
+    </div>
+    <div style="margin-top:56px;display:flex;gap:14px;${E.rise(t, 1.2, 0.5, 16)}">
+      <span class="chip">4 steps</span><span class="chip">No custody</span><span class="chip">No magic</span>
+    </div>
+  </div>`;
+}
+
+// ---------- 01 born locally ----------
+function step1(lt, s) {
+  const t = s + lt;
+  const box = E.rise(lt, 0.6, 0.45, 20);
+  const sec = E.scramble(SECRET, E.p(lt, 1.0, 1.2), t, undefined, 1);
+  const salt = E.scramble(SALT, E.p(lt, 1.3, 1.2), t, undefined, 2);
+  const arrow = E.inOut(E.p(lt, 2.8, 0.4));
+  const com = E.scramble(COMMIT.slice(2), E.p(lt, 3.3, 1.0), t, undefined, 3);
+  const comBox = E.rise(lt, 3.0, 0.4, 16);
+  const stays = E.p(lt, 4.6, 0.3);
+  return header(t, s, 1, ['Born locally.', '<span class="lime">Never uploaded.</span>'],
+      'Your browser creates a 32-byte secret and a 32-byte salt. Only a commitment goes on-chain.') + `
+    <div class="abs box" style="left:64px;right:64px;top:520px;height:236px;padding:22px 26px;${box}">
+      <div style="display:flex;justify-content:space-between"><span class="k">Your device · browser</span>
+        <span class="k lime" style="opacity:${stays}">Stays offline · recovery card</span></div>
+      <div class="k" style="margin-top:22px">Recovery secret · 32 bytes</div>
+      <div class="hex" style="margin-top:8px">${sec}</div>
+      <div class="k" style="margin-top:20px">Salt · 32 bytes</div>
+      <div class="hex dim" style="margin-top:8px">${salt}</div>
+    </div>
+    <div class="abs" style="left:539px;top:756px;width:2px;height:${56 * arrow}px;background:var(--lime)"></div>
+    <div class="abs mono lime" style="left:560px;top:768px;font-size:14px;opacity:${arrow}">keccak256 · bound to this vault</div>
+    <div class="abs box" style="left:64px;right:64px;top:812px;height:120px;padding:20px 26px;border-color:rgba(142,212,98,.55);${comBox}">
+      <div style="display:flex;justify-content:space-between"><span class="k">Commitment · goes on-chain</span>
+        <span class="k" style="color:var(--ink);background:var(--lime);padding:3px 8px;opacity:${E.p(lt, 4.2, 0.2)}">Only this leaves</span></div>
+      <div class="hex lime" style="margin-top:12px">0x${com}</div>
+    </div>`;
+}
+
+// ---------- 02 address before it exists ----------
+function step2(lt, s) {
+  const t = s + lt;
+  const inputs = [['Owner', short('0x' + hexOf(51, 40))], ['Salt', short(SALT, 6, 4)], ['Recovery', '7xKp…9fQ2'], ['Delay', 'you choose']];
+  const derive = E.rise(lt, 1.2, 0.4, 16);
+  const lines = E.inOut(E.p(lt, 0.9, 0.5));
+  const outP = E.p(lt, 2.0, 1.0);
+  const same = E.rise(lt, 3.4, 0.4, 12);
+  return header(t, s, 2, ['The vault has an', '<span class="lime">address first.</span>'],
+      'Same inputs always point to the same vault. You see where funds will live before you sign.') + `
+    ${inputs.map(([k, v], i) => `<div class="chipk" style="top:${532 + i * 92}px;${E.rise(lt, 0.3 + i * 0.12, 0.4, 14)}">
+      <span class="k">${k}</span><span class="v">${v}</span></div>`).join('')}
+    <svg class="abs" style="left:0;top:0" width="1080" height="1080">
+      ${[569, 661, 753, 845].map(y => `<path d="M394 ${y} C440 ${y} 440 688 470 688" stroke="#8ed462" stroke-width="2" fill="none" stroke-dasharray="200" stroke-dashoffset="${200 * (1 - lines)}" opacity=".7"/>`).join('')}
+      <path d="M690 688 H738" stroke="#8ed462" stroke-width="2.5" fill="none" stroke-dasharray="60" stroke-dashoffset="${60 * (1 - E.p(lt, 1.8, 0.3))}"/>
+    </svg>
+    <div class="abs" style="left:470px;top:600px;width:220px;height:176px;border:2px solid var(--lime);background:rgba(142,212,98,.06);
+      display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;${derive}">
+      <span class="k lime">Derive</span>
+      <span class="mono" style="font-size:17px;letter-spacing:.08em">SOL · PDA</span>
+      <span class="mono" style="font-size:17px;letter-spacing:.08em">ETH · CREATE2</span>
+    </div>
+    <div class="abs box" style="left:738px;right:64px;top:600px;height:176px;padding:22px;display:flex;flex-direction:column;justify-content:center;gap:12px;${E.rise(lt, 1.9, 0.4, 14)}">
+      <span class="k">Predicted vault</span>
+      <span class="hex" style="font-size:24px">${E.scramble(short(VAULT, 8, 6), outP, t, undefined, 4)}</span>
+      <span class="k lime" style="opacity:${E.p(lt, 3.0, 0.3)}">✓ inspect before signing</span>
+    </div>
+    <div class="abs mono" style="left:470px;right:64px;top:820px;font-size:17px;${same}">
+      <span class="lime">Same inputs → same vault</span></div>
+    <div class="abs mono dim" style="left:470px;right:64px;top:856px;font-size:13px;line-height:1.6;${same}">
+      A predicted address is not a live vault until the<br>creation transaction confirms on-chain.</div>`;
+}
+
+// ---------- 03 two factors ----------
+function step3(lt, s) {
+  const t = s + lt;
+  const attempts = [
+    { s: 0.5, owner: true, secret: false, ok: false, label: 'Attempt 1 · owner wallet only', res: '✕ Insufficient' },
+    { s: 2.3, owner: false, secret: true, ok: false, label: 'Attempt 2 · secret only', res: '✕ Timed path only' },
+    { s: 4.1, owner: true, secret: true, ok: true, label: 'Attempt 3 · owner + secret', res: '✓ Released' },
+  ];
+  let cur = attempts[0];
+  for (const a of attempts) if (lt >= a.s) cur = a;
+  const ap = lt - cur.s;
+  const resP = E.p(ap, 0.7, 0.25);
+  const slot = (x, on, label, sub, isResult) => {
+    const border = isResult ? (resP > 0 ? (cur.ok ? 'var(--lime)' : 'var(--red)') : 'rgba(250,250,250,.16)') : on ? 'var(--lime)' : 'rgba(250,250,250,.16)';
+    const bg = isResult ? (resP > 0 ? (cur.ok ? 'rgba(142,212,98,.9)' : 'rgba(255,112,93,.12)') : 'transparent') : on ? 'rgba(142,212,98,.08)' : 'transparent';
+    const style = on || isResult ? '' : 'border-style:dashed;';
+    return `<div class="slot" style="left:${x}px;border-color:${border};background:${bg};${style}${E.rise(lt, 0.15, 0.4, 14)}">${label}${sub}</div>`;
+  };
+  const appear = E.p(lt, 0.2, 0.3);
+  const resultColor = cur.ok ? 'var(--ink)' : 'var(--red)';
+  return header(t, s, 3, ['Withdraw needs', '<span class="lime">two factors.</span>'],
+      'The owner wallet signs. The contract checks the secret against the commitment. One factor alone is not enough.') + `
+    <div class="abs mono" style="left:64px;top:530px;font-size:16px;opacity:${appear}"><span class="dim">${cur.label}</span></div>
+    ${slot(64, cur.owner, `<span class="k">Factor A</span>`, `<span class="v" style="opacity:${cur.owner ? 1 : 0.3}">Owner<br>signature</span>`)}
+    <div class="op" style="left:332px;opacity:${appear}">+</div>
+    ${slot(402, cur.secret, `<span class="k">Factor B</span>`, `<span class="v" style="opacity:${cur.secret ? 1 : 0.3}">Recovery<br>secret</span>`)}
+    <div class="op" style="left:670px;opacity:${appear}">=</div>
+    ${slot(746, false, `<span class="k" style="color:${resP > 0 && cur.ok ? 'rgba(17,22,7,.6)' : ''}">Result</span>`,
+      `<span class="v" style="color:${resultColor};opacity:${resP};transform:scale(${1.15 - 0.15 * E.outCubic(resP)})">${cur.res}</span>`, true)}
+    <div class="abs mono" style="left:64px;right:64px;top:800px;font-size:16px;line-height:1.7;opacity:${E.p(lt, 5.0, 0.3)}">
+      <span class="lime">→ Assets go to the recovery address fixed at creation.</span><br>
+      <span class="dim">Withdrawal requires 0 QSHIFT.</span></div>`;
+}
+
+// ---------- 04 timed recovery ----------
+function step4(lt, s) {
+  const t = s + lt;
+  const fill = E.inOut(E.p(lt, 1.6, 2.6));
+  const secs = Math.round(72 * 3600 * (1 - fill));
+  const hh = String(Math.floor(secs / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+  const ss = String(secs % 60).padStart(2, '0');
+  const done = E.p(lt, 4.3, 0.2);
+  const nodes = [
+    [110, 'Request', 'secret writes a timestamp', 1.0],
+    [540, 'Wait', 'the delay you chose', 1.6],
+    [970, 'Execute', 'secret checked again', 4.3],
+  ];
+  return header(t, s, 4, ['Lost the wallet?', '<span class="lime">Timed recovery.</span>'],
+      'The secret starts a recovery without the owner wallet. After the delay, funds go only to the fixed address.') + `
+    <div class="abs" style="left:0;right:0;top:520px;text-align:center;font-family:JB;font-weight:500;font-size:76px;color:${done > 0.5 ? 'var(--lime)' : 'var(--fg)'};${E.rise(lt, 0.8, 0.4, 14)}">${hh}:${mm}:${ss}</div>
+    <div class="abs" style="left:110px;width:860px;top:662px;height:4px;background:rgba(250,250,250,.12);opacity:${E.p(lt, 0.9, 0.3)}"></div>
+    <div class="abs" style="left:110px;width:${860 * fill}px;top:662px;height:4px;background:var(--lime)"></div>
+    ${nodes.map(([x, k, sub, on]) => `
+      <div class="abs" style="left:${x - 14}px;top:650px;width:28px;height:28px;border:3px solid var(--lime);transform:rotate(45deg);
+        background:${lt >= on ? 'var(--lime)' : 'var(--bg)'};opacity:${E.p(lt, 0.9, 0.3)}"></div>
+      <div class="abs" style="${x < 300 ? 'left:64px;text-align:left' : x > 800 ? 'right:64px;text-align:right' : `left:${x - 160}px;text-align:center`};width:320px;top:700px;${E.rise(lt, 1.0, 0.4, 12)}">
+        <div class="display" style="font-size:38px;font-weight:700">${k}</div>
+        <div class="mono dim" style="font-size:13px;margin-top:8px;letter-spacing:.1em">${sub}</div></div>`).join('')}
+    <div class="abs" style="left:64px;right:64px;top:820px;height:84px;border:2px solid ${done > 0 ? 'var(--lime)' : 'rgba(250,250,250,.16)'};
+      background:${done > 0 ? 'rgba(142,212,98,.08)' : 'transparent'};display:flex;align-items:center;justify-content:space-between;padding:0 26px;${E.rise(lt, 1.2, 0.4, 12)}">
+      <span class="k">Destination · fixed at creation</span>
+      <span class="hex" style="font-size:24px">7xKp…9fQ2 <span class="lime" style="opacity:${done}">✓ paid out · vault closed</span></span>
+    </div>
+    <div class="abs mono dim" style="left:64px;right:64px;top:930px;font-size:13px;letter-spacing:.12em;opacity:${E.p(lt, 5.0, 0.4)}">
+      No support override · no destination swap · no token payment</div>`;
+}
+
+// ---------- outro ----------
+function outro(t) {
+  const s = 33.0;
+  if (t < s) return '';
+  const cta = E.rise(t, s + 2.2, 0.6, 22);
+  return `<div class="abs" style="left:64px;right:64px;top:170px">
+    <div class="mono lime" style="font-size:17px">${E.type('[ Hard boundaries ]', E.p(t, s, 0.5))}</div>
+    <div class="display" style="font-size:120px;margin-top:36px;line-height:.9">
+      ${E.line(t, s + 0.2, 'No custody.')}
+      ${E.line(t, s + 0.65, 'No token gate.')}
+      ${E.line(t, s + 1.1, '<span class="outline">No magic</span>')}
+      ${E.line(t, s + 1.3, '<span class="outline">quantum shield.</span>')}
+    </div>
+    <div style="margin-top:60px;display:flex;align-items:center;gap:28px;${cta}">
+      <div class="display" style="background:var(--lime);color:var(--ink);font-size:44px;padding:22px 28px 18px;letter-spacing:-.02em">Free Q-Score scan →</div>
+      <div class="mono" style="font-size:26px;letter-spacing:.03em;text-transform:none">${URL_TEXT}</div>
+    </div>
+  </div>`;
+}
+
+window.render = t => {
+  const stepIdx = STEPS.findIndex(x => t >= x.s && t < x.e);
+  const label = stepIdx >= 0 ? `[ How it works / 0${stepIdx + 1} ]` : t < 3.2 ? '[ How it works ]' : '[ Your call ]';
+  const bottom = t >= 33
+    ? { left: '<i class="dot"></i>Q-Score scanner: live on mainnet', right: 'Vaults: pending deployment' }
+    : { left: 'Design preview · vaults not live yet', right: t >= 3.2 ? 'Illustrative values' : 'Solana + Ethereum' };
+  stage.innerHTML =
+    E.chrome(t, D, { label, ...bottom }) +
+    intro(t) +
+    stepWrap(t, 0, step1) +
+    stepWrap(t, 1, step2) +
+    stepWrap(t, 2, step3) +
+    stepWrap(t, 3, step4) +
+    outro(t);
+};
+window.render(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+@font-face { font-family: RC; src: url(../assets/roboto-condensed-latin-800-normal.woff2); font-weight: 800; }
+@font-face { font-family: RC; src: url(../assets/roboto-condensed-latin-700-normal.woff2); font-weight: 700; }
+@font-face { font-family: RC; src: url(../assets/roboto-condensed-latin-500-normal.woff2); font-weight: 500; }
+@font-face { font-family: JB; src: url(../assets/jetbrains-mono-latin-400-normal.woff2); font-weight: 400; }
+@font-face { font-family: JB; src: url(../assets/jetbrains-mono-latin-500-normal.woff2); font-weight: 500; }
+@font-face { font-family: JB; src: url(../assets/jetbrains-mono-latin-700-normal.woff2); font-weight: 700; }
+
+:root {
+  --bg: #090909;
+  --bg2: #0c0c0c;
+  --fg: #fafafa;
+  --lime: #8ed462;
+  --red: #ff705d;
+  --paper: #f0f0ea;
+  --ink: #111607;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--fg); }
+#stage {
+  position: relative; width: 1080px; height: 1080px; overflow: hidden;
+  font-family: Inter, "Liberation Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.abs { position: absolute; }
+.display { font-family: RC; font-weight: 800; text-transform: uppercase; letter-spacing: -0.045em; line-height: 0.86; }
+.mono { font-family: JB; text-transform: uppercase; letter-spacing: 0.16em; }
+.mask { overflow: hidden; padding: 0.02em 0 0.06em; margin: -0.02em 0 -0.06em; }
+.mask > div { will-change: transform; }
+.outline { color: transparent; -webkit-text-stroke: 2.5px var(--fg); }
+.lime { color: var(--lime); }
+.red { color: var(--red); }
+.dim { color: rgba(250, 250, 250, 0.55); }
+.dimmer { color: rgba(250, 250, 250, 0.38); }
+
+.grid { position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 269px, rgba(255,255,255,.04) 269px, rgba(255,255,255,.04) 270px, transparent 270px,
+                           transparent 539px, rgba(255,255,255,.04) 539px, rgba(255,255,255,.04) 540px, transparent 540px,
+                           transparent 809px, rgba(255,255,255,.04) 809px, rgba(255,255,255,.04) 810px, transparent 810px),
+    linear-gradient(0deg,  transparent 269px, rgba(255,255,255,.04) 269px, rgba(255,255,255,.04) 270px, transparent 270px,
+                           transparent 539px, rgba(255,255,255,.04) 539px, rgba(255,255,255,.04) 540px, transparent 540px,
+                           transparent 809px, rgba(255,255,255,.04) 809px, rgba(255,255,255,.04) 810px, transparent 810px);
+}
+
+.topbar, .bottombar {
+  position: absolute; left: 64px; right: 64px; display: flex; justify-content: space-between; align-items: center;
+  font-family: JB; text-transform: uppercase; letter-spacing: 0.16em; color: rgba(250,250,250,.45); z-index: 20;
+}
+.topbar { top: 44px; font-size: 15px; }
+.bottombar { bottom: 40px; font-size: 14px; color: rgba(250,250,250,.38); }
+.brand { display: flex; align-items: center; gap: 14px; font-family: RC; font-weight: 700; font-size: 27px;
+  letter-spacing: -0.02em; text-transform: none; color: var(--fg); }
+.brand b { color: var(--lime); font-weight: 700; }
+.mark { position: relative; width: 36px; height: 36px; border: 1.5px solid rgba(142,212,98,.65); background: rgba(142,212,98,.06);
+  display: grid; place-items: center; }
+.mark::before { content: ""; width: 11px; height: 11px; background: var(--lime); transform: rotate(var(--rot, 45deg)); }
+.mark::after { content: ""; position: absolute; right: -2px; top: -2px; width: 5px; height: 5px; background: var(--lime); }
+.progress { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--lime); z-index: 30; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--lime); margin-right: 12px; vertical-align: 1px; }
+
+.chip { display: inline-flex; align-items: center; gap: 10px; border: 1.5px solid rgba(250,250,250,.18); padding: 12px 18px;
+  font-family: JB; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: rgba(250,250,250,.7); }
+.box { border: 1.5px solid rgba(250,250,250,.16); background: rgba(255,255,255,.02); }

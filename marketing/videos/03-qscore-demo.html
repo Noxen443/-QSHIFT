@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QSHIFT — Q-Score live demo</title>
+<link rel="stylesheet" href="lib/brand.css" />
+<style>
+  #panel { position: absolute; left: 64px; top: 360px; width: 952px; height: 650px; border: 1.5px solid rgba(250,250,250,.18);
+    background: #0b0f14; overflow: hidden; z-index: 5; }
+  #panel .bar { position: absolute; left: 0; right: 0; top: 0; height: 44px; border-bottom: 1.5px solid rgba(250,250,250,.12);
+    display: flex; align-items: center; gap: 9px; padding: 0 16px; background: #0c0c0c; z-index: 2; }
+  #panel .bar i { width: 11px; height: 11px; border-radius: 50%; background: rgba(250,250,250,.18); }
+  #panel .bar span { margin-left: 14px; font-family: JB; font-size: 14px; color: rgba(250,250,250,.55); }
+  #view { position: absolute; left: 0; top: 44px; width: 952px; height: 606px; overflow: hidden; }
+  #shot { position: absolute; left: 0; top: 0; width: 1100px; transform-origin: 0 0; }
+  #fg { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+  #bg { position: absolute; inset: 0; z-index: 1; }
+  .cap { font-size: 74px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <div id="panel">
+    <div class="bar"><i></i><i></i><i></i><span>qshift-flax.vercel.app/app/security</span></div>
+    <div id="view"><img id="shot" src="capture/frames/idle.png" /></div>
+  </div>
+  <div id="fg"></div>
+</div>
+<script src="lib/engine.js"></script>
+<script>
+const D = (window.DURATION = 25);
+const URL_TEXT = 'qshift-flax.vercel.app';
+const bg = document.getElementById('bg'), fg = document.getElementById('fg');
+const panel = document.getElementById('panel'), shot = document.getElementById('shot');
+const PV = { x: 64, y: 360 + 44, w: 952, h: 606 }; // page viewport inside the panel, in stage px
+
+// Element boxes measured on the live page (capture/frames/boxes.json), CSS px.
+const B = {
+  eth: { x: 390, y: 337, w: 103, h: 44 }, input: { x: 296, y: 433, w: 642, h: 48 }, run: { x: 950, y: 433, w: 110, h: 48 },
+  score: { x: 296, y: 571, w: 287, h: 179 }, balance: { x: 606, y: 595, w: 203, h: 54 },
+  findings: { x: 296, y: 775, w: 764, h: 202 }, download: { x: 296, y: 1001, w: 198, h: 44 },
+};
+const center = b => [b.x + b.w / 2, b.y + b.h / 2];
+
+// Camera keyframes: [t, cx, cy, zoom] in page px.
+const CAM = [
+  [0, 678, 520, 1.196], [3.4, 678, 520, 1.196], [4.0, 628, 445, 1.45], [5.9, 628, 445, 1.45], [6.4, 740, 450, 1.3],
+  [7.5, 740, 450, 1.3], [8.2, 562, 689, 1.8], [15.3, 562, 689, 1.8], [16.1, 678, 770, 1.2], [17.6, 678, 770, 1.2],
+  [18.3, 678, 850, 1.25], [D, 678, 850, 1.25],
+];
+// Cursor keyframes: [t, x, y] in page px; null hides it.
+const CUR = [
+  [2.6, 760, 640], [3.3, ...center(B.eth)], [3.7, ...center(B.eth)], [4.3, 560, 530], [6.0, 560, 530],
+  [6.5, ...center(B.run)], [7.4, ...center(B.run)],
+];
+const CUR2 = [[17.9, 820, 930], [18.7, B.download.x + 150, B.download.y + 24], [D, B.download.x + 150, B.download.y + 24]];
+const CLICKS = [3.35, 6.6];
+
+function interp(keys, t) {
+  if (t <= keys[0][0]) return keys[0].slice(1);
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [a, b] = [keys[i], keys[i + 1]];
+    if (t >= a[0] && t <= b[0]) {
+      const p = E.inOut(E.clamp((t - a[0]) / (b[0] - a[0] || 1)));
+      return a.slice(1).map((v, j) => E.lerp(v, b[j + 1], p));
+    }
+  }
+  return keys[keys.length - 1].slice(1);
+}
+
+function frameFor(t) {
+  if (t < 3.35) return 'idle';
+  if (t < 3.6) return 'eth';
+  if (t < 5.8) return 'type-' + String(Math.max(1, Math.min(42, Math.ceil(((t - 3.6) / 2.2) * 42)))).padStart(2, '0');
+  if (t < 6.6) return 'type-42';
+  if (t < 7.45) return 'scanning';
+  return 'result';
+}
+
+const CAPS = [
+  { s: 0.1, e: 2.9, label: '[ Live on mainnet today ]', lines: ['The Q-Score reader.', '<span class="lime">Read any wallet.</span>'] },
+  { s: 3.0, e: 6.15, label: '[ 01 / Paste ]', lines: ['Any public address.', '<span class="lime">No wallet. No signature.</span>'] },
+  { s: 6.25, e: 7.9, label: '[ 02 / Scan ]', lines: ['Real mainnet data.', '<span class="lime">Read-only.</span>'] },
+  { s: 8.0, e: 10.4, label: '[ 03 / Result ]', lines: ['This wallet holds', '<span class="lime">12,642 ETH.</span>'] },
+  { s: 10.5, e: 12.7, label: '[ 03 / Result ]', lines: ['Exit plan score:', '<span class="red">0 / 100.</span>'] },
+  { s: 12.8, e: 15.4, label: '[ Plot twist ]', lines: ['It is <span style="text-transform:none">0x…dEaD</span>.', '<span class="red">The burn address.</span>'], note: 'Nobody can ever move those coins. Funds without access are just a number.' },
+  { s: 15.5, e: 17.65, label: '[ Plot twist ]', lines: ['Make sure yours', '<span class="lime">never looks like this.</span>'] },
+  { s: 17.75, e: 20.5, label: '[ 04 / Keep it ]', lines: ['Concrete findings.', '<span class="lime">A report you keep.</span>'] },
+];
+
+function captions(t) {
+  return CAPS.map(c => {
+    const a = E.win(t, c.s, c.e, 0.05, 0.22);
+    if (!a) return '';
+    return `<div class="abs" style="left:64px;right:64px;top:128px;opacity:${a}">
+      <div class="mono lime" style="font-size:16px">${E.type(c.label, E.p(t, c.s, 0.3))}</div>
+      <div class="display cap" style="margin-top:22px">${c.lines.map((l, i) => E.line(t, c.s + 0.05 + i * 0.16, l, 0.5)).join('')}</div>
+      ${c.note ? `<div class="mono dim" style="margin-top:18px;font-size:14px;letter-spacing:.1em;${E.rise(t, c.s + 0.6, 0.4, 8)}">${c.note}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function toStage([x, y], cam) {
+  const [cx, cy, z] = cam;
+  return [PV.x + PV.w / 2 + (x - cx) * z, PV.y + PV.h / 2 + (y - cy) * z];
+}
+
+function highlight(t, b, s, e, color = 'var(--lime)', cam) {
+  const a = E.win(t, s, e, 0.2, 0.2);
+  if (!a) return '';
+  const [x, y] = toStage([b.x - 12, b.y - 10], cam);
+  const z = cam[2];
+  const grow = 1 + 0.06 * (1 - E.outCubic(E.p(t, s, 0.35)));
+  return `<div class="abs" style="left:${x}px;top:${y}px;width:${(b.w + 24) * z}px;height:${(b.h + 20) * z}px;border:3px solid ${color};
+    opacity:${a};transform:scale(${grow});transform-origin:center;box-shadow:0 0 0 9999px rgba(9,9,9,${0.45 * a})"></div>`;
+}
+
+function cursor(t, cam) {
+  let pos = null;
+  if (t >= 2.6 && t <= 7.6) pos = interp(CUR, t);
+  if (t >= 17.9 && t <= 20.5) pos = interp(CUR2, t);
+  if (!pos) return '';
+  const a = t < 7.6 ? Math.min(E.p(t, 2.6, 0.2), 1 - E.p(t, 7.4, 0.2)) : Math.min(E.p(t, 17.9, 0.2), 1 - E.p(t, 20.3, 0.2));
+  const [x, y] = toStage(pos, cam);
+  const ripples = CLICKS.map(c => {
+    const p = E.p(t, c, 0.45);
+    if (t < c || p >= 1) return '';
+    return `<div class="abs" style="left:${x - 30}px;top:${y - 30}px;width:60px;height:60px;border-radius:50%;border:3px solid var(--lime);
+      opacity:${1 - p};transform:scale(${0.3 + p})"></div>`;
+  }).join('');
+  const press = CLICKS.some(c => t >= c && t < c + 0.12) ? 0.85 : 1;
+  return ripples + `<svg class="abs" style="left:${x - 4}px;top:${y - 2}px;opacity:${a};transform:scale(${press});transform-origin:0 0" width="34" height="42" viewBox="0 0 34 42">
+    <path d="M3 2 L3 33 L11 26 L16.5 38.5 L22 36 L16.6 24 L27 24 Z" fill="#fafafa" stroke="#090909" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+}
+
+function endCard(t) {
+  const s = 20.6;
+  if (t < s) return '';
+  const cta = E.rise(t, s + 1.3, 0.6, 22);
+  return `<div class="abs" style="left:64px;right:64px;top:150px">
+    <div class="mono lime" style="font-size:16px">${E.type('[ Your call ]', E.p(t, s, 0.3))}</div>
+    <div class="display" style="font-size:108px;margin-top:30px">
+      ${E.line(t, s + 0.1, 'Know your setup')}
+      ${E.line(t, s + 0.3, 'before it becomes')}
+      ${E.line(t, s + 0.5, '<span class="lime">a horror story.</span>')}
+    </div>
+    <div style="margin-top:56px;display:flex;align-items:center;gap:28px;${cta}">
+      <div class="display" style="background:var(--lime);color:var(--ink);font-size:44px;padding:22px 28px 18px;letter-spacing:-.02em">Scan any wallet →</div>
+      <div class="mono" style="font-size:26px;letter-spacing:.03em;text-transform:none">${URL_TEXT}</div>
+    </div>
+    <div style="margin-top:56px;border-top:1.5px solid rgba(250,250,250,.14);padding-top:22px;font-size:24px;line-height:1.45;color:rgba(250,250,250,.6);${E.rise(t, s + 1.8, 0.6, 12)}">
+      Honest note: every wallet scores 0 today. The score counts confirmed QSHIFT vaults, and vaults are not live yet.</div>
+  </div>`;
+}
+
+window.render = async t => {
+  const cam = interp(CAM, t);
+  const [cx, cy, z] = cam;
+  const src = 'capture/frames/' + frameFor(t) + '.png';
+  if (!shot.src.endsWith(src)) { shot.src = src; await shot.decode().catch(() => {}); }
+  shot.style.transform = `translate(${PV.w / 2 - cx * z}px, ${PV.h / 2 - cy * z}px) scale(${z})`;
+
+  const pIn = E.outExpo(E.p(t, 0.25, 0.7));
+  const pOut = E.inCubic(E.p(t, 20.3, 0.4));
+  panel.style.opacity = String(Math.min(pIn, 1 - pOut));
+  panel.style.transform = `translateY(${(1 - pIn) * 80 + pOut * 120}px)`;
+
+  bg.innerHTML = E.chrome(t, D, {
+    label: '[ Live demo · real mainnet data ]',
+    left: t >= 20.6 ? '<i class="dot"></i>Q-Score scanner: live on mainnet' : 'Recorded on the live site',
+    right: t >= 20.6 ? 'Vaults: pending deployment' : 'Ethereum mainnet · Dec 2026',
+  });
+  fg.innerHTML = (t < 20.6
+    ? `<div class="abs" style="inset:0;clip-path:inset(404px 64px 70px 64px)">${highlight(t, B.balance, 8.4, 10.4, 'var(--lime)', cam) + highlight(t, B.score, 10.6, 12.7, 'var(--red)', cam)}</div>` + cursor(t, cam)
+    : '') + captions(t) + endCard(t);
+};
+</script>
+</body>
+</html>
