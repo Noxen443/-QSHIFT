@@ -61,12 +61,12 @@ const faqs = [
   {
     question: "What works on mainnet today?",
     answer:
-      "Read-only Solana and Ethereum mainnet Q-Score scans, public registry data and JSON report exports are available. Vault creation and burn-based monitoring activation remain unavailable until the official factory, program and mint are deployed or configured and the security review is complete.",
+      "Read-only Solana and Ethereum mainnet Q-Score scans, public registry data and JSON report exports are available. Vault creation and burn-based monitoring activation remain unavailable until the official factory, program and mint are deployed and configured. The contracts have not been independently audited: use only amounts you can afford to lose.",
   },
   {
     question: "What happens if I lose the recovery card?",
     answer:
-      "QSHIFT cannot recreate it. Keep the recovery card offline and separate from the owner wallet. Losing both owner access and the recovery secret can make vault assets inaccessible; no support agent or token payment can bypass the vault rules.",
+      "QSHIFT cannot recreate it. Keep the recovery card offline and separate from the owner wallet. Losing the recovery secret makes the vault's assets permanently inaccessible: the owner wallet cannot withdraw without it, timed recovery also requires it, and QSHIFT has no override. No support agent or token payment can bypass the vault rules.",
   },
 ];
 

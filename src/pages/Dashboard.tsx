@@ -47,7 +47,7 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-10 border border-white/10 p-5 md:flex md:items-center md:justify-between">
-        <div><div className="data-label">Deployment status</div><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Public readers are live. Vault creation activates only after the audited program addresses are configured.</p></div>
+        <div><div className="data-label">Deployment status</div><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Public readers are live. Vault creation activates only after the official program addresses are configured. The contracts are unaudited beta software: use only amounts you can afford to lose.</p></div>
         <div className="mt-4 flex gap-5 font-mono text-xs md:mt-0"><span className={status.data?.solanaVaults ? "text-primary" : "text-muted-foreground"}>SOL {status.data?.solanaVaults ? "READY" : "PENDING"}</span><span className={status.data?.ethereumVaults ? "text-primary" : "text-muted-foreground"}>ETH {status.data?.ethereumVaults ? "READY" : "PENDING"}</span></div>
       </div>
     </>
