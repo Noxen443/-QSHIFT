@@ -1,0 +1,15 @@
+{
+  // Vercel's Node.js builder type-checks api/index.ts and everything it
+  // imports with the tsconfig.json closest to the function: this file.
+  // Without it the builder uses the root tsconfig.json, which has no
+  // compiler settings, and prints false type errors in the build log.
+  //
+  // Keep "module" here even though tsconfig.server.json already sets it:
+  // when the file the builder finds lacks "module", it forces "strict": false.
+  // Do not set "target" here: the builder then keeps compiling to ES2021,
+  // so the deployed JavaScript stays the same.
+  "extends": "../tsconfig.server.json",
+  "compilerOptions": {
+    "module": "NodeNext"
+  }
+}
