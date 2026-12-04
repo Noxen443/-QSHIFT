@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -15,7 +15,6 @@ import {
   KeyRound,
   LockKeyhole,
   Menu,
-  Route,
   ScanLine,
   ShieldCheck,
   WalletCards,
@@ -23,6 +22,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { Logo } from "@/components/Logo";
+import { SystemArchitecture } from "@/components/SystemArchitecture";
 import { WalletButton } from "@/components/WalletButton";
 import {
   Sheet,
@@ -37,40 +37,9 @@ import { trpc } from "@/providers/trpc";
 
 const navigation = [
   { href: "#problem", label: "The problem" },
-  { href: "#flow", label: "The exit route" },
+  { href: "#flow", label: "System architecture" },
   { href: "#q-score", label: "Q-Score" },
   { href: "#token", label: "Token utility" },
-];
-
-const journey = [
-  {
-    label: "CREATE",
-    title: "Generate the second factor locally.",
-    text: "Your device creates a random recovery secret and salt. The recovery card is downloaded by you; the secret is not written to the QSHIFT database, server or logs.",
-    meta: "LOCAL SECRET / OFFLINE CARD",
-    icon: FileKey2,
-  },
-  {
-    label: "LOCK",
-    title: "Fix the destination before funds arrive.",
-    text: "The recovery address and time delay become part of the vault setup. QSHIFT cannot redirect the vault to a platform wallet, and the destination cannot be swapped mid-recovery.",
-    meta: "FIXED DESTINATION / NON-CUSTODIAL",
-    icon: LockKeyhole,
-  },
-  {
-    label: "EXIT",
-    title: "Normal withdrawal needs owner + secret.",
-    text: "The owner wallet alone is not enough. The recovery secret alone is not the owner. Both independent proofs must satisfy the vault before assets leave through the normal exit.",
-    meta: "TWO PROOFS / ZERO QSHIFT REQUIRED",
-    icon: KeyRound,
-  },
-  {
-    label: "RECOVER",
-    title: "Lost the owner key? Run the timed route.",
-    text: "With the recovery secret, recovery can be requested and executed after the configured delay. Assets can only move to the destination fixed at creation. The vault closes after the exit.",
-    meta: "TIME DELAY / PRE-SET DESTINATION",
-    icon: Route,
-  },
 ];
 
 const faqs = [
@@ -100,193 +69,6 @@ const faqs = [
       "QSHIFT cannot recreate it. Keep the recovery card offline and separate from the owner wallet. Losing both owner access and the recovery secret can make vault assets inaccessible; no support agent or token payment can bypass the vault rules.",
   },
 ];
-
-function ExitJourney() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const pathRef = useRef<SVGPathElement>(null);
-  const mobileLineRef = useRef<HTMLDivElement>(null);
-  const [activeStep, setActiveStep] = useState(0);
-
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-
-    const update = () => {
-      frame = 0;
-      const section = sectionRef.current;
-      if (!section) return;
-      const rect = section.getBoundingClientRect();
-      const travel = Math.max(1, rect.height - window.innerHeight);
-      const rawProgress = Math.min(1, Math.max(0, -rect.top / travel));
-      const progress = media.matches ? 1 : rawProgress;
-      pathRef.current?.style.setProperty(
-        "stroke-dashoffset",
-        String(1 - progress)
-      );
-      if (mobileLineRef.current)
-        mobileLineRef.current.style.transform = `scaleY(${progress})`;
-      setActiveStep(current => {
-        const next = media.matches ? 0 : Math.min(3, Math.floor(progress * 4));
-        return current === next ? current : next;
-      });
-    };
-
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    media.addEventListener("change", schedule);
-    return () => {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      media.removeEventListener("change", schedule);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, []);
-
-  const ActiveIcon = journey[activeStep].icon;
-
-  return (
-    <section
-      id="flow"
-      ref={sectionRef}
-      className="home-section border-t border-white/10"
-    >
-      <div className="home-container py-20 md:py-28">
-        <div className="grid gap-8 lg:grid-cols-[0.78fr_1.22fr] lg:items-end">
-          <div>
-            <div className="section-label">[ THE EXIT ROUTE ]</div>
-            <h2 className="home-heading mt-6 max-w-xl">
-              Four moves.
-              <br />
-              No custodian.
-            </h2>
-          </div>
-          <p className="max-w-xl text-base leading-relaxed text-white/60 md:text-lg lg:justify-self-end">
-            Set the route while everything is calm. If the owner wallet is
-            compromised or lost, the vault still follows rules you chose — not a
-            support ticket, not a platform promise.
-          </p>
-        </div>
-
-        <div className="mt-16 grid gap-12 lg:mt-24 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
-          <div className="hidden lg:block">
-            <div className="sticky top-28">
-              <div className="route-visual relative min-h-[580px] overflow-hidden border border-white/10 bg-[#0c0c0c]">
-                <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 font-mono text-[10px] uppercase tracking-[0.16em] text-white/45">
-                  <span>Vault state machine</span>
-                  <span className="text-primary">0{activeStep + 1} / 04</span>
-                </div>
-                <svg
-                  className="absolute inset-x-0 top-16 h-[440px] w-full"
-                  viewBox="0 0 520 440"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M90 40V110C90 140 116 150 146 150H372C410 150 430 172 430 205V250C430 280 404 294 374 294H150C112 294 90 316 90 350V402"
-                    stroke="rgba(255,255,255,.1)"
-                    strokeWidth="2"
-                  />
-                  <path
-                    ref={pathRef}
-                    className="route-progress"
-                    pathLength="1"
-                    d="M90 40V110C90 140 116 150 146 150H372C410 150 430 172 430 205V250C430 280 404 294 374 294H150C112 294 90 316 90 350V402"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
-                  {[40, 150, 294, 402].map((cy, index) => {
-                    const cx = index === 1 ? 372 : index === 2 ? 150 : 90;
-                    return (
-                      <circle
-                        key={cy}
-                        cx={cx}
-                        cy={cy}
-                        r="7"
-                        fill="#0c0c0c"
-                        stroke={
-                          index <= activeStep
-                            ? "currentColor"
-                            : "rgba(255,255,255,.25)"
-                        }
-                        strokeWidth="2"
-                      />
-                    );
-                  })}
-                </svg>
-                <div className="absolute inset-x-8 bottom-8 top-24 flex flex-col justify-between">
-                  <div className="flex items-start justify-between">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-white/40">
-                      Current checkpoint
-                    </span>
-                    <ActiveIcon
-                      className="size-6 text-primary"
-                      strokeWidth={1.4}
-                    />
-                  </div>
-                  <div className="ml-auto max-w-[230px] text-right">
-                    <div className="home-display text-[clamp(4.8rem,8vw,7rem)] leading-none text-primary">
-                      0{activeStep + 1}
-                    </div>
-                    <div className="mt-1 font-mono text-xs tracking-[0.18em] text-white">
-                      {journey[activeStep].label}
-                    </div>
-                    <p className="mt-4 text-sm leading-relaxed text-white/50">
-                      {journey[activeStep].meta}
-                    </p>
-                  </div>
-                </div>
-                <div className="absolute bottom-5 left-5 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.14em] text-white/35">
-                  <span className="size-1.5 rounded-full bg-primary" /> Scroll
-                  to trace the route
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="relative">
-            <div className="absolute bottom-0 left-[15px] top-0 w-px bg-white/10 lg:hidden">
-              <div
-                ref={mobileLineRef}
-                className="h-full w-full origin-top bg-primary"
-              />
-            </div>
-            {journey.map(({ icon: Icon, ...step }, index) => (
-              <article
-                key={step.label}
-                className="relative min-h-[52vh] border-b border-white/10 pb-16 pl-12 pt-2 last:border-b-0 lg:min-h-[62vh] lg:pl-0 lg:pt-16"
-              >
-                <span
-                  className={`absolute left-0 top-1 grid size-8 place-items-center border bg-[#090909] font-mono text-[10px] lg:hidden ${index <= activeStep ? "border-primary text-primary" : "border-white/20 text-white/40"}`}
-                >
-                  0{index + 1}
-                </span>
-                <div className="flex items-center justify-between gap-4">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
-                    0{index + 1} / {step.label}
-                  </span>
-                  <Icon className="size-5 text-white/35" strokeWidth={1.4} />
-                </div>
-                <h3 className="mt-7 max-w-xl font-display text-3xl font-medium leading-[1.08] tracking-[-0.045em] md:text-5xl">
-                  {step.title}
-                </h3>
-                <p className="mt-6 max-w-xl text-base leading-relaxed text-white/55">
-                  {step.text}
-                </p>
-                <div className="mt-8 inline-flex border-l border-primary pl-4 font-mono text-[10px] uppercase leading-relaxed tracking-[0.12em] text-white/45">
-                  {step.meta}
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
 
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -552,7 +334,7 @@ export default function Home() {
           </div>
         </section>
 
-        <ExitJourney />
+        <SystemArchitecture />
 
         <section
           id="q-score"
