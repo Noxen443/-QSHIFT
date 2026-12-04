@@ -15,6 +15,17 @@ export function validAddress(chain: "solana" | "ethereum", address: string) {
   }
 }
 
+// EIP-7702 (live on mainnet since the Pectra upgrade): a normal wallet that
+// delegates to a smart-account implementation carries the code
+// 0xef0100 || <20-byte implementation address>. Its private key still controls
+// it, so for a key-exposure scan it is a wallet, not a contract.
+const EIP7702_DELEGATION_RE = /^0xef0100[0-9a-f]{40}$/i;
+
+export function ethereumAccountKind(bytecode: string | undefined, balance: bigint, nonce: number) {
+  if (bytecode && bytecode !== "0x" && !EIP7702_DELEGATION_RE.test(bytecode)) return "contract" as const;
+  return balance === 0n && nonce === 0 ? ("unfunded" as const) : ("wallet" as const);
+}
+
 export async function readEthereumWallet(address: string) {
   if (!isAddress(address)) throw new Error("Invalid Ethereum address");
   const client = createPublicClient({ chain: mainnet, transport: http(ETHEREUM_RPC, { timeout: 12_000 }) });
@@ -25,7 +36,7 @@ export async function readEthereumWallet(address: string) {
   ]);
   return {
     balance: `${Number(formatEther(balance)).toLocaleString("en-US", { maximumFractionDigits: 6 })} ETH`,
-    accountKind: bytecode ? ("contract" as const) : balance === 0n && nonce === 0 ? ("unfunded" as const) : ("wallet" as const),
+    accountKind: ethereumAccountKind(bytecode, balance, nonce),
     hasActivity: nonce > 0,
   };
 }
