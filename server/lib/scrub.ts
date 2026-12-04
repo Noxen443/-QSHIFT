@@ -16,6 +16,9 @@ const SECRET_KEY_RE =
 const SECRET_QUERY_RE =
   /([?&](?:[^=&#\s]*?(?:token|secret|password|key|kpt|auth|session)[^=&#\s]*)=)[^&#\s]+/gi;
 const BEARER_RE = /(Bearer\s+)[A-Za-z0-9._~+/=-]+/gi;
+// Credentials embedded in a URL (mysql://user:password@host): a driver error
+// that echoes its connection string must not put the password in the log.
+const URL_PASSWORD_RE = /([a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:)[^\s@/]+@/gi;
 
 const SCRUB_MAX_DEPTH = 6;
 
@@ -23,7 +26,8 @@ export function scrubValue(value: unknown, depth = 0): unknown {
   if (typeof value === "string") {
     return value
       .replace(BEARER_RE, "$1<redacted>")
-      .replace(SECRET_QUERY_RE, "$1<redacted>");
+      .replace(SECRET_QUERY_RE, "$1<redacted>")
+      .replace(URL_PASSWORD_RE, "$1<redacted>@");
   }
   if (depth >= SCRUB_MAX_DEPTH || !value || typeof value !== "object") {
     return value;

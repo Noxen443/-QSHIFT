@@ -3,6 +3,29 @@ import superjson from "superjson";
 import type { TrpcContext } from "./context.js";
 import { log } from "./lib/logger.js";
 
+// The thrown error's own message often hides the reason: Drizzle wraps a
+// database failure as "Failed query: <sql>" and keeps the driver error
+// (ECONNREFUSED, ER_ACCESS_DENIED_ERROR, a TLS failure...) only in `cause`,
+// which Error.stack does not print. Walk the chain so the log says WHY.
+function describeCauses(error: Error): string[] {
+  const causes: string[] = [];
+  let current: unknown = error.cause;
+  while (current !== undefined && current !== null && causes.length < 5) {
+    if (!(current instanceof Error)) {
+      causes.push(String(current));
+      break;
+    }
+    const code = (current as { code?: unknown }).code;
+    const label = typeof code === "string" ? `${current.name} [${code}]` : current.name;
+    // A wrapper that repeats the outer message adds nothing; keep its cause.
+    if (current.message !== error.message) {
+      causes.push(current.message ? `${label}: ${current.message}` : label);
+    }
+    current = current.cause;
+  }
+  return causes;
+}
+
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
   // G9: a procedure that throws never reaches app.onError — the tRPC fetch
@@ -19,6 +42,7 @@ const t = initTRPC.context<TrpcContext>().create({
         path: shape.data?.path,
         code: error.code,
         error: error.message,
+        cause: describeCauses(error),
         stack: error.stack,
       });
       // Never echo an unexpected failure to the browser: a database or RPC
