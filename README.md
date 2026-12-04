@@ -67,7 +67,7 @@ See `.env.example` for the full list. In short:
 ### Vercel
 
 The repository is ready for Vercel: `vercel.json` builds the SPA from `dist/public` and
-rewrites `/api/*` to the single serverless function in `api/index.ts` (a bracketed `[...path]` name is not a catch-all outside Next.js). Set the environment
+rewrites `/api/*` to the single serverless function in `api/index.ts` (a bracketed `[...path]` name is not a catch-all outside Next.js). `regions` pins that function to `fra1` (Frankfurt, AWS eu-central-1), next to the production database; if your database lives in another region, change it to the matching Vercel region code. Set the environment
 variables above in the Vercel project, then deploy. Run `npm run db:migrate` once against
 the production database before the first deploy.
 
