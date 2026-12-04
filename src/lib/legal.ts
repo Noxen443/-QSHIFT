@@ -5,8 +5,13 @@
 // Replace with the legal name of the operating person or company after legal review.
 export const LEGAL_OPERATOR_NAME = "QSHIFT";
 
-export const LEGAL_CONTACT_EMAIL = "support@quantumshift.fast";
+// General and legal questions (Terms, Privacy, data requests).
+export const LEGAL_CONTACT_EMAIL = "contact@quantumshift.fast";
 
+// Help with using the console. Also the reply-to address of alert e-mails.
+export const SUPPORT_CONTACT_EMAIL = "support@quantumshift.fast";
+
+// Vulnerability reports (also published in /.well-known/security.txt).
 export const SECURITY_CONTACT_EMAIL = "security@quantumshift.fast";
 
 export const LEGAL_LAST_UPDATED = "December 4, 2026";

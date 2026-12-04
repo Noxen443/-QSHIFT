@@ -66,7 +66,7 @@ const sections: { id: string; title: string; content: ReactNode }[] = [
     title: "Read this first: safety",
     content: (
       <ul>
-        <li><strong>QSHIFT will never DM you.</strong> No one from QSHIFT will message you on Telegram, Discord, X, email or anywhere else to "help" with a recovery. Anyone who does is a scammer.</li>
+        <li><strong>QSHIFT will never DM you.</strong> No one from QSHIFT will message you on Telegram, Discord, X or anywhere else to "help" with a recovery. Alert emails come only from an @quantumshift.fast address, only if you turned them on, and never ask for your recovery secret, seed phrase or private key. Anyone who asks for them is a scammer.</li>
         <li><strong>Never give your recovery secret, seed phrase or private key to anyone.</strong> Never type the secret into a website you do not trust. In this guide the only website where you type it is <strong>etherscan.io</strong> (check the spelling in the address bar), on the <strong>Write Contract</strong> tab of <strong>your own vault address</strong>.</li>
         <li><strong>The recovery destination is fixed.</strong> Anyone who says they can send your vault funds to a different address, or "unlock" them for a fee, is lying.</li>
         <li><strong>Your secret becomes public once used.</strong> Starting a recovery or withdrawing puts the secret on the blockchain. That is expected and safe: it can only ever send funds to the fixed destination, and the vault closes.</li>

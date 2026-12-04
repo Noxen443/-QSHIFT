@@ -15,6 +15,13 @@
       "when": 1796417333117,
       "tag": "0001_telegram_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796420512131,
+      "tag": "0002_email_alerts",
+      "breakpoints": true
     }
   ]
 }

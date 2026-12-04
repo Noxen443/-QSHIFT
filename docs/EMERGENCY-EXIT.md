@@ -27,7 +27,9 @@ now, while everything works.
 ## 1. Read this first: safety
 
 - **QSHIFT will never DM you.** No one from QSHIFT will message you on Telegram, Discord,
-  X, email or anywhere else to "help" with a recovery. Anyone who does is a scammer.
+  X or anywhere else to "help" with a recovery. Alert emails come only from an
+  @quantumshift.fast address, only if you turned them on, and never ask for your recovery
+  secret, seed phrase or private key. Anyone who asks for them is a scammer.
 - **Never give your recovery secret, seed phrase or private key to anyone.** Never type the
   secret into a website you do not trust. In this guide the only website where you type it
   is **etherscan.io** (check the spelling in the address bar), on the **Write Contract** tab

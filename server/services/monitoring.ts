@@ -1,16 +1,11 @@
 import { and, asc, eq, gt, isNull, lte, ne } from "drizzle-orm";
-import { alerts, authChallenges, telegramLinks, vaults } from "../../db/schema.js";
+import { alertEmails, alerts, authChallenges, vaults } from "../../db/schema.js";
 import { getDb } from "../queries/connection.js";
 import { affectedRows } from "../queries/result.js";
 import { log } from "../lib/logger.js";
 import { readVaultStatus } from "./sync.js";
-import {
-  deleteExpiredTelegramCodes,
-  linkedTelegramChats,
-  sendTelegramMessage,
-  TelegramApiError,
-  telegramToken,
-} from "./telegram.js";
+import { confirmedAlertEmails } from "./alertEmails.js";
+import { emailConfigured, EmailApiError, renderEmail, sendEmail } from "./email.js";
 
 type Vault = typeof vaults.$inferSelect;
 
@@ -87,27 +82,39 @@ export async function checkMonitoredVaults(input: { deadline: number; concurrenc
 }
 
 const CHAIN_LABEL = { ethereum: "Ethereum", solana: "Solana" } as const;
+const shortAddress = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
 
-function alertText(alert: typeof alerts.$inferSelect, appUrl: string | null) {
-  const icon = alert.severity === "critical" ? "🚨" : alert.severity === "warning" ? "⚠️" : "ℹ️";
-  return [
-    `${icon} QSHIFT: ${alert.title}`,
-    `${CHAIN_LABEL[alert.chain]} vault ${alert.vaultAddress}`,
-    alert.message,
-    alert.title === ALERTS.recovery.title
-      ? "The funds can only be paid to the fixed recovery destination chosen at creation. If you did not request this, your recovery secret may be exposed: make sure you still control that destination."
-      : null,
-    appUrl ? `${appUrl}/app/monitoring` : null,
-    "QSHIFT will never ask for your recovery secret or seed phrase.",
-  ].filter(Boolean).join("\n\n");
+function alertEmail(alert: typeof alerts.$inferSelect, appUrl: string, unsubscribeToken: string) {
+  const unsubscribeUrl = `${appUrl}/api/alerts/email/unsubscribe?token=${unsubscribeToken}`;
+  const { text, html } = renderEmail({
+    paragraphs: [
+      `${alert.title} on your ${CHAIN_LABEL[alert.chain]} vault ${alert.vaultAddress}.`,
+      alert.message,
+      ...(alert.title === ALERTS.recovery.title
+        ? ["The funds can only be paid to the fixed recovery destination chosen at creation. If you did not request this, your recovery secret may be exposed: make sure you still control that destination."]
+        : []),
+    ],
+    button: { label: "Open QSHIFT monitoring", url: `${appUrl}/app/monitoring` },
+    footer: [
+      "QSHIFT will never ask for your recovery secret or seed phrase. Alert e-mails only come from quantumshift.fast.",
+      `Stop these e-mails: ${appUrl}/alerts/unsubscribe?token=${unsubscribeToken}`,
+    ],
+  });
+  const icon = alert.severity === "critical" ? "Urgent" : "Notice";
+  return {
+    subject: `[QSHIFT ${icon}] ${alert.title}: ${CHAIN_LABEL[alert.chain]} vault ${shortAddress(alert.vaultAddress)}`,
+    text,
+    html,
+    unsubscribeUrl,
+  };
 }
 
-// Pushes alerts that no scheduled run has handled yet to the owner's linked
-// Telegram chat. Only alerts from the last 24 hours are sent, so linking a chat
-// later, or configuring the bot later, does not replay old history. A
-// temporary Telegram failure leaves the alert for the next run.
+// E-mails alerts that no scheduled run has handled yet to the owner's
+// confirmed address. Only alerts from the last 24 hours are sent, so
+// subscribing later, or configuring e-mail later, does not replay old
+// history. A temporary failure leaves the alert for the next run.
 export async function deliverPendingAlerts(appUrl: string | null) {
-  if (!telegramToken()) return { sent: 0, failed: 0, configured: false };
+  if (!emailConfigured() || !appUrl) return { sent: 0, failed: 0, configured: emailConfigured() };
   const since = new Date(Date.now() - 24 * 60 * 60_000);
   const pending = await getDb().select().from(alerts)
     .where(and(isNull(alerts.notifiedAt), gt(alerts.createdAt, since)))
@@ -117,18 +124,19 @@ export async function deliverPendingAlerts(appUrl: string | null) {
   let failed = 0;
   for (const alert of pending) {
     let retry = false;
-    for (const link of await linkedTelegramChats(alert.chain, alert.ownerAddress)) {
+    for (const subscription of await confirmedAlertEmails(alert.chain, alert.ownerAddress)) {
       try {
-        await sendTelegramMessage(link.chatId!, alertText(alert, appUrl));
+        await sendEmail({ to: subscription.email, ...alertEmail(alert, appUrl, subscription.unsubscribeToken) });
         sent += 1;
       } catch (error) {
-        if (error instanceof TelegramApiError && error.chatUnreachable) {
-          // Blocked bot or deleted chat: the link is dead, drop it.
-          await getDb().delete(telegramLinks).where(eq(telegramLinks.id, link.id));
+        if (error instanceof EmailApiError && error.permanent) {
+          // The provider will never accept this address: stop using it.
+          await getDb().delete(alertEmails).where(eq(alertEmails.id, subscription.id));
+          log.warn("alert e-mail address dropped", { alert: alert.id, error: error.message });
         } else {
           retry = true;
           failed += 1;
-          log.warn("telegram alert not delivered", { alert: alert.id, error: error instanceof Error ? error.message : String(error) });
+          log.warn("alert e-mail not delivered", { alert: alert.id, error: error instanceof Error ? error.message : String(error) });
         }
       }
     }
@@ -137,10 +145,10 @@ export async function deliverPendingAlerts(appUrl: string | null) {
   return { sent, failed, configured: true };
 }
 
-// Housekeeping: used or expired signature challenges older than a day, and
-// Telegram link codes nobody used.
+// Housekeeping: signature challenges that expired over a day ago, and
+// e-mail addresses whose confirmation link expired unused.
 export async function deleteStaleRecords() {
   const dayAgo = new Date(Date.now() - 24 * 60 * 60_000);
   await getDb().delete(authChallenges).where(lte(authChallenges.expiresAt, dayAgo));
-  await deleteExpiredTelegramCodes();
+  await getDb().delete(alertEmails).where(and(isNull(alertEmails.confirmedAt), lte(alertEmails.confirmExpiresAt, new Date())));
 }

@@ -61,27 +61,35 @@ See `.env.example` for the full list. In short:
   shows every dependent feature as **pending** and never requests a signature.
 - `ETHEREUM_RPC_URL`, `SOLANA_RPC_URL`, `VITE_SOLANA_RPC_URL` and `ELYSIUM_RPC_URL` override
   the public RPC endpoints. Recommended for production to avoid public rate limits.
-- `CRON_SECRET` turns on scheduled monitoring and `TELEGRAM_BOT_TOKEN` turns on Telegram
-  alerts (see below).
+- `CRON_SECRET` turns on scheduled monitoring and `RESEND_API_KEY` turns on e-mail alerts
+  (see below).
 
-## Scheduled monitoring and Telegram alerts
+## Scheduled monitoring and e-mail alerts
 
 `GET /api/cron/monitor` with `Authorization: Bearer <CRON_SECRET>` reads every vault with
 monitoring enabled on-chain, records status changes once (a confirmed recovery request is a
-critical alert, a closed vault a warning), pushes new alerts to linked Telegram chats and
-deletes stale challenges. Call it every 5 minutes from an external scheduler such as
+critical alert, a closed vault a warning), e-mails new alerts to confirmed addresses and
+deletes stale records. Call it every 5 minutes from an external scheduler such as
 cron-job.org (Vercel Hobby crons run at most once a day; `vercel.json` adds a daily run as
 a fallback, and Vercel sends the same header itself when `CRON_SECRET` is set).
 
-With `TELEGRAM_BOT_TOKEN` set (a bot made with @BotFather), the Monitoring page offers
-"Connect Telegram": the owner wallet signs a challenge, the server returns a one-time
-`t.me/<bot>?start=<code>` link valid for 15 minutes, and the chat that presses Start
-receives that wallet's alerts. `/stop` in Telegram unlinks. The bot's webhook
-(`/api/telegram/webhook`) is registered automatically and checked with a secret derived
-from the token. Run `npm run db:migrate` after upgrading: migration `0001` adds the
-`telegram_links` table and `alerts.notified_at`.
+E-mail goes out through [Resend](https://resend.com). With `RESEND_API_KEY` set and the
+sending domain verified in Resend, the Monitoring page offers "E-mail alerts": the owner
+wallet signs a challenge that names the address, the server stores it unconfirmed and sends
+a confirmation link (`/alerts/confirm`, valid 24 hours; the page only confirms when the
+button is pressed, so mail scanners that open links do not confirm by themselves). One
+address per wallet. Every alert carries a one-click unsubscribe header
+(`POST /api/alerts/email/unsubscribe`) and a link to `/alerts/unsubscribe`; the owner can
+also turn alerts off with a signature on the Monitoring page. A rejected address (Resend
+answers 400/422) is dropped; other failures are retried on the next run for alerts up to
+24 hours old. `ALERT_EMAIL_FROM` overrides the sender (default
+`QSHIFT Alerts <alerts@quantumshift.fast>`); replies go to support@quantumshift.fast.
 
-`tests/monitoring-telegram.integration.test.ts` exercises all of this against a real
+Run `npm run db:migrate` after upgrading: migration `0001` adds `alerts.notified_at`
+(and a `telegram_links` table from an earlier design) and `0002` replaces that table with
+`alert_emails`.
+
+`tests/monitoring-email.integration.test.ts` exercises all of this against a real
 database when `QSHIFT_TEST_DATABASE_URL` points at a migrated, disposable MySQL database.
 
 ## Deploying

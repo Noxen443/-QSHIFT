@@ -3,7 +3,7 @@ import { Activity, AlertTriangle, Bell, CheckCircle2, Clock3, RefreshCw, ShieldC
 import { toast } from "sonner";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
-import { TelegramAlerts } from "@/components/TelegramAlerts";
+import { EmailAlerts } from "@/components/EmailAlerts";
 import { WalletButton } from "@/components/WalletButton";
 import { Button } from "@/components/ui/button";
 import { formatDate, shortAddress } from "@/lib/format";
@@ -260,7 +260,7 @@ export default function Monitoring() {
         </div>
       </section>
 
-      <TelegramAlerts />
+      <EmailAlerts />
 
       <section className="mt-12" aria-labelledby="alerts-heading">
         <div className="mb-5 flex items-center gap-3"><AlertTriangle className="size-5 text-primary" /><h2 id="alerts-heading" className="font-display text-xl">Recovery alerts</h2></div>

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { LegalPage, type LegalSection } from "@/components/LegalPage";
-import { LEGAL_CONTACT_EMAIL, LEGAL_GOVERNING_LAW, LEGAL_OPERATOR_NAME, SECURITY_CONTACT_EMAIL } from "@/lib/legal";
+import { LEGAL_CONTACT_EMAIL, LEGAL_GOVERNING_LAW, LEGAL_OPERATOR_NAME, SECURITY_CONTACT_EMAIL, SUPPORT_CONTACT_EMAIL } from "@/lib/legal";
 
 // DRAFT Terms of Use. To be reviewed by a lawyer before being relied on.
 // Points marked "LEGAL REVIEW" need a specific decision or check.
@@ -110,7 +110,7 @@ const sections: LegalSection[] = [
           <li>changes in law or regulation affecting crypto-assets or the Service;</li>
           <li>changes in the price of crypto-assets.</li>
         </ul>
-        <p>Wallets, blockchains, RPC providers and Telegram are third-party services that QSHIFT does not control. Their own terms apply to your use of them.</p>
+        <p>Wallets, blockchains, RPC providers and email providers are third-party services that QSHIFT does not control. Their own terms apply to your use of them.</p>
       </>
     ),
   },
@@ -122,8 +122,8 @@ const sections: LegalSection[] = [
         <p>Monitoring is optional and provided on a best-effort basis.</p>
         <ul>
           <li>Checks run on a schedule from the QSHIFT server, and while the monitoring page is open in your browser.</li>
-          <li>Alerts are shown on the website and, if you choose to link it, sent through Telegram.</li>
-          <li>Checks and alerts can be delayed, incomplete, wrong or missed entirely, for example because of server, RPC provider or Telegram outages.</li>
+          <li>Alerts are shown on the website and, if you turn on e-mail alerts and confirm your address, also sent by email.</li>
+          <li>Checks and alerts can be delayed, incomplete, wrong or missed entirely, for example because of server, RPC provider or email delivery problems, or because an alert email lands in a spam folder.</li>
           <li>Monitoring only observes and reports. It cannot stop, block or reverse any transaction.</li>
         </ul>
         <p>Monitoring is not a guarantee that any event will be detected or reported in time, and you should not rely on it as your only safeguard.</p>
@@ -248,6 +248,9 @@ const sections: LegalSection[] = [
       <>
         <p>
           Questions about these Terms: <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
+        </p>
+        <p>
+          Help with using the console: <a href={`mailto:${SUPPORT_CONTACT_EMAIL}`}>{SUPPORT_CONTACT_EMAIL}</a>. Support will never ask for your recovery secret, seed phrase or private key.
         </p>
         <p>
           To report a security issue: <a href={`mailto:${SECURITY_CONTACT_EMAIL}`}>{SECURITY_CONTACT_EMAIL}</a>.

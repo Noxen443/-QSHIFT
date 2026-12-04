@@ -79,7 +79,7 @@ app.post(
   bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.body(null, 413) }),
   handleClientLog,
 );
-// Scheduler and Telegram webhook routes (see automation.ts).
+// Scheduler and e-mail unsubscribe routes (see automation.ts).
 app.route("/", automation);
 app.all("/api/*", (c) => c.json({ error: "Not Found" }, 404));
 

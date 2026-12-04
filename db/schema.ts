@@ -62,8 +62,8 @@ export const alerts = mysqlTable(
     title: varchar("title", { length: 160 }).notNull(),
     message: varchar("message", { length: 500 }).notNull(),
     readAt: timestamp("read_at"),
-    // Set once the scheduled check has handled the alert for Telegram (sent,
-    // or nobody to send it to), so each alert is pushed at most once.
+    // Set once the scheduled check has handled the alert by e-mail (sent, or
+    // nobody to send it to), so each alert is e-mailed at most once.
     notifiedAt: timestamp("notified_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
@@ -72,24 +72,29 @@ export const alerts = mysqlTable(
   }),
 );
 
-// A wallet's Telegram alert destination. A row starts as a one-time link code,
-// created after the wallet signs a challenge; it becomes a link when that code
-// reaches the bot from a Telegram chat (/start <code>). One chat per wallet.
-export const telegramLinks = mysqlTable(
-  "telegram_links",
+// Where a wallet's alerts are e-mailed. A row starts unconfirmed: the wallet
+// signed a request and a confirmation link went to the address. Only a
+// confirmed row receives alerts. One address per wallet. The confirmation
+// token is stored as a SHA-256 hash, so a database leak does not hand out
+// working confirmation links. The unsubscribe token is stored as is, because
+// every alert e-mail must include it; it can only turn alerts off.
+export const alertEmails = mysqlTable(
+  "alert_emails",
   {
     id: serial("id").primaryKey(),
     chain: mysqlEnum("chain", ["solana", "ethereum"]).notNull(),
     ownerAddress: varchar("owner_address", { length: 128 }).notNull(),
-    linkCode: varchar("link_code", { length: 64 }).notNull(),
-    codeExpiresAt: timestamp("code_expires_at").notNull(),
-    chatId: varchar("chat_id", { length: 32 }),
-    linkedAt: timestamp("linked_at"),
+    email: varchar("email", { length: 254 }).notNull(),
+    confirmTokenHash: varchar("confirm_token_hash", { length: 64 }),
+    confirmExpiresAt: timestamp("confirm_expires_at"),
+    unsubscribeToken: varchar("unsubscribe_token", { length: 64 }).notNull(),
+    confirmedAt: timestamp("confirmed_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => ({
-    linkCodeUnique: uniqueIndex("telegram_link_code_unique").on(table.linkCode),
-    ownerIdx: index("telegram_owner_idx").on(table.chain, table.ownerAddress),
+    confirmTokenUnique: uniqueIndex("alert_email_confirm_unique").on(table.confirmTokenHash),
+    unsubscribeTokenUnique: uniqueIndex("alert_email_unsubscribe_unique").on(table.unsubscribeToken),
+    ownerIdx: index("alert_email_owner_idx").on(table.chain, table.ownerAddress),
   }),
 );
 

@@ -16,6 +16,6 @@ export function deploymentStatus(): DeploymentStatus {
     solanaProgramId,
     qshiftTokenAddress,
     serverMonitoring: Boolean(process.env.CRON_SECRET?.trim()),
-    telegramAlerts: Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim()),
+    emailAlerts: Boolean(process.env.RESEND_API_KEY?.trim()),
   };
 }

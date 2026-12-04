@@ -1,0 +1,5 @@
+Contact: mailto:security@quantumshift.fast
+Expires: 2027-12-04T00:00:00.000Z
+Preferred-Languages: en, pt
+Canonical: https://www.quantumshift.fast/.well-known/security.txt
+Policy: https://www.quantumshift.fast/terms

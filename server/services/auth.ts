@@ -4,12 +4,15 @@ import nacl from "tweetnacl";
 import { verifyMessage } from "viem";
 import type { SupportedChain } from "../../contracts/qshift.js";
 
-export function challengeMessage(input: { chain: SupportedChain; address: string; action: string; nonce: string }) {
+// detail: an extra human-readable line, e.g. the e-mail address that will
+// receive alerts, so the wallet shows exactly what is being authorized.
+export function challengeMessage(input: { chain: SupportedChain; address: string; action: string; nonce: string; detail?: string }) {
   return [
     "QSHIFT authorization",
     `Network: ${input.chain}`,
     `Address: ${input.address}`,
     `Action: ${input.action}`,
+    ...(input.detail ? [input.detail] : []),
     `Nonce: ${input.nonce}`,
     "This message does not move assets or grant token approvals.",
   ].join("\n");

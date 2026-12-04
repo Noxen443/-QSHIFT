@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router";
 import { AppShell } from "@/components/AppShell";
 import Dashboard from "@/pages/Dashboard";
+import EmailAlertAction from "@/pages/EmailAlertAction";
 import ExitGuide from "@/pages/ExitGuide";
 import Home from "@/pages/Home";
 import Monitoring from "@/pages/Monitoring";
@@ -18,6 +19,8 @@ export default function App() {
       <Route path="/exit" element={<ExitGuide />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/alerts/confirm" element={<EmailAlertAction mode="confirm" />} />
+      <Route path="/alerts/unsubscribe" element={<EmailAlertAction mode="unsubscribe" />} />
       <Route path="/app" element={<AppShell />}>
         <Route index element={<Dashboard />} />
         <Route path="vaults" element={<Vaults />} />

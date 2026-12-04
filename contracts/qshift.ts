@@ -35,8 +35,8 @@ export type DeploymentStatus = {
   qshiftTokenAddress: string | null;
   // Scheduled server-side checks (/api/cron/monitor) are set up: CRON_SECRET.
   serverMonitoring: boolean;
-  // Alerts can be pushed to Telegram: TELEGRAM_BOT_TOKEN.
-  telegramAlerts: boolean;
+  // Alerts can be e-mailed: RESEND_API_KEY.
+  emailAlerts: boolean;
 };
 
 export const QSHIFT_TOTAL_SUPPLY = "1000000000";

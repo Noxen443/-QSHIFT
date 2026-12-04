@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { SUPPORT_CONTACT_EMAIL } from "@/lib/legal";
 
 const legalLinks = [
   { to: "/terms", label: "Terms" },
@@ -19,6 +20,12 @@ export function LegalLinks({ className = "", linkClassName = "" }: { className?:
           {link.label}
         </Link>
       ))}
+      <a
+        href={`mailto:${SUPPORT_CONTACT_EMAIL}`}
+        className={`inline-flex items-center transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${linkClassName}`}
+      >
+        Support
+      </a>
     </nav>
   );
 }

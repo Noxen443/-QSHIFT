@@ -50,7 +50,7 @@ const sections: LegalSection[] = [
     content: (
       <>
         <ul>
-          <li>There are no user accounts. The website does not ask for your name or email address.</li>
+          <li>There are no user accounts. The website does not ask for your name. It asks for an email address only if you turn on e-mail alerts.</li>
           <li>We do not use advertising or analytics trackers.</li>
           <li>QSHIFT does not set cookies.</li>
           <li>We never receive or store your private keys, seed phrase or recovery secret.</li>
@@ -86,11 +86,11 @@ const sections: LegalSection[] = [
           retention="Each challenge expires after a few minutes and can be used only once. Expired challenges are deleted automatically about one day after they expire."
         />
         <Processing
-          title="Telegram alerts (optional)"
-          what="Only if you link Telegram alerts: your Telegram chat ID linked to your wallet address, and a temporary one-time link code."
-          why="To send monitoring alerts to your Telegram chat."
+          title="E-mail alerts (optional)"
+          what="Only if you turn on e-mail alerts: the email address you enter, linked to your wallet address, the date you confirmed it, and random codes used for the confirmation and unsubscribe links. The alert emails themselves contain your vault address and the alert."
+          why="To confirm that you own the address and to send monitoring alerts about your vaults to it."
           basis="Performance of the service you request (Art. 6(1)(b))."
-          retention="Until you unlink Telegram alerts (send /stop to the bot) or block the bot. Unused link codes expire after 15 minutes and are then deleted."
+          retention="Until you turn e-mail alerts off (with the unsubscribe link in any alert email or on the Monitoring page) or enter a different address. An address that is never confirmed is deleted about one day after the request."
         />
         <Processing
           title="Server logs"
@@ -134,11 +134,11 @@ const sections: LegalSection[] = [
           <li>
             <strong>Blockchain RPC providers</strong> (for example Alchemy, Helius and public Ethereum, Elysium and Solana RPC endpoints): your browser and our server contact them to read blockchain data and send transactions. They see your IP address (or our server&apos;s) and the addresses and transactions being queried.
           </li>
-          <li><strong>Telegram</strong>: only if you link Telegram alerts, to deliver the alert messages.</li>
+          <li><strong>Resend</strong> (Resend, Inc., United States): only if you turn on e-mail alerts, to deliver the confirmation and alert emails. It receives your email address and the content of those emails.</li>
           <li><strong>Google Fonts</strong>: the website loads a font from Google&apos;s servers, so your browser sends your IP address to Google when it loads the page.</li>
         </ul>
         <p>
-          Your wallet (for example MetaMask or Phantom) and Telegram are independent services with their own privacy policies. We may also disclose data where required by law, for example to a court or public authority.
+          Your wallet (for example MetaMask or Phantom) and your email provider are independent services with their own privacy policies. We may also disclose data where required by law, for example to a court or public authority.
         </p>
         {/* LEGAL REVIEW: confirm the list of processors and that data processing agreements are in place. OWNER: consider self-hosting the Google font to avoid the transfer to Google. */}
       </>
