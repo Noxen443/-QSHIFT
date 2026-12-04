@@ -6,16 +6,16 @@
   :root {
     --background: 0.16 0.025 267;
     --foreground: 0.96 0.008 155;
-    --card: 0.20 0.015 180;
+    --card: 0.2 0.015 180;
     --card-foreground: 0.96 0.008 155;
-    --popover: 0.20 0.015 180;
+    --popover: 0.2 0.015 180;
     --popover-foreground: 0.96 0.008 155;
     --primary: 0.79 0.17 164;
     --primary-foreground: 0.18 0.03 164;
     --secondary: 0.25 0.018 180;
     --secondary-foreground: 0.96 0.008 155;
     --muted: 0.23 0.015 180;
-    --muted-foreground: 0.70 0.02 250;
+    --muted-foreground: 0.7 0.02 250;
     --accent: 0.25 0.018 180;
     --accent-foreground: 0.96 0.008 155;
     --destructive: 0.69 0.18 25;
@@ -25,7 +25,7 @@
     --ring: 0.79 0.17 164;
     --radius: 0.35rem;
     --sidebar-background: 0.18 0.018 180;
-    --sidebar-foreground: 0.70 0.02 250;
+    --sidebar-foreground: 0.7 0.02 250;
     --sidebar-primary: 0.79 0.17 164;
     --sidebar-primary-foreground: 0.18 0.03 164;
     --sidebar-accent: 0.25 0.018 180;
@@ -34,53 +34,100 @@
     --sidebar-ring: 0.79 0.17 164;
   }
 
-  * { @apply border-border; }
-  html { scroll-behavior: smooth; color-scheme: dark; }
+  * {
+    @apply border-border;
+  }
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
   body {
     @apply m-0 bg-background font-sans text-foreground antialiased;
     min-width: 320px;
     min-height: 100dvh;
     overflow-x: hidden;
   }
-  button, a, input, select { -webkit-tap-highlight-color: transparent; }
-  button, a { touch-action: manipulation; }
-  ::selection { background: #00d9a3; color: #04110d; }
-  :focus-visible { outline: 2px solid #00d9a3; outline-offset: 3px; }
+  button,
+  a,
+  input,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  a {
+    touch-action: manipulation;
+  }
+  ::selection {
+    background: #00d9a3;
+    color: #04110d;
+  }
+  :focus-visible {
+    outline: 2px solid #00d9a3;
+    outline-offset: 3px;
+  }
 }
 
 @layer components {
-  .section-label { @apply font-mono text-[10px] uppercase tracking-[0.2em] text-primary; }
-  .nav-link { @apply flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
-  .btn-primary { @apply inline-flex min-h-12 items-center justify-center gap-3 bg-primary px-6 font-medium text-[#04110d] transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
-  .btn-secondary { @apply inline-flex min-h-12 items-center justify-center gap-3 border border-white/15 px-6 font-medium transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary; }
-  .field { @apply flex min-h-12 w-full border border-white/10 bg-white/[0.025] px-4 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 hover:border-white/20 focus:border-primary disabled:cursor-not-allowed disabled:opacity-50; }
-  .data-label { @apply font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground; }
+  .section-label {
+    @apply font-mono text-[10px] uppercase tracking-[0.2em] text-primary;
+  }
+  .nav-link {
+    @apply flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
+  }
+  .btn-primary {
+    @apply inline-flex min-h-12 items-center justify-center gap-3 bg-primary px-6 font-medium text-[#04110d] transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
+  }
+  .btn-secondary {
+    @apply inline-flex min-h-12 items-center justify-center gap-3 border border-white/15 px-6 font-medium transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary;
+  }
+  .field {
+    @apply flex min-h-12 w-full border border-white/10 bg-white/[0.025] px-4 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 hover:border-white/20 focus:border-primary disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .data-label {
+    @apply font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground;
+  }
 }
 
 .framed-hero {
   background-image:
-    linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
-  background-size: 25% 100%, 100% 160px;
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size:
+    25% 100%,
+    100% 160px;
 }
 
 .signal-frame {
-  border: 1px solid rgba(255,255,255,0.12);
-  background-image: radial-gradient(rgba(0,217,163,0.8) 1px, transparent 1px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background-image: radial-gradient(
+    rgba(0, 217, 163, 0.8) 1px,
+    transparent 1px
+  );
   background-size: 30px 30px;
   background-position: -2px -2px;
-  box-shadow: inset 0 24px 48px rgba(0,217,163,0.025);
+  box-shadow: inset 0 24px 48px rgba(0, 217, 163, 0.025);
 }
 
-@property --angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
 .signal-frame::before {
   content: "";
   position: absolute;
   inset: -1px;
   pointer-events: none;
-  background: conic-gradient(from var(--angle), transparent 0%, rgba(0,217,163,0.85) 12%, transparent 24%);
+  background: conic-gradient(
+    from var(--angle),
+    transparent 0%,
+    rgba(0, 217, 163, 0.85) 12%,
+    transparent 24%
+  );
   padding: 1px;
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   animation: line-rotate 7s linear infinite;
@@ -88,27 +135,198 @@
 
 .radar-grid {
   background-image:
-    radial-gradient(circle at center, transparent 19%, rgba(0,217,163,0.12) 19.5%, transparent 20%, transparent 39%, rgba(0,217,163,0.1) 39.5%, transparent 40%, transparent 59%, rgba(0,217,163,0.08) 59.5%, transparent 60%),
-    linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
-  background-size: 100% 100%, 32px 32px, 32px 32px;
+    radial-gradient(
+      circle at center,
+      transparent 19%,
+      rgba(0, 217, 163, 0.12) 19.5%,
+      transparent 20%,
+      transparent 39%,
+      rgba(0, 217, 163, 0.1) 39.5%,
+      transparent 40%,
+      transparent 59%,
+      rgba(0, 217, 163, 0.08) 59.5%,
+      transparent 60%
+    ),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    32px 32px,
+    32px 32px;
 }
 
 .radar-sweep {
-  background: conic-gradient(from 0deg, transparent 0deg 285deg, rgba(0,217,163,0.02) 310deg, rgba(0,217,163,0.23) 360deg);
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 285deg,
+    rgba(0, 217, 163, 0.02) 310deg,
+    rgba(0, 217, 163, 0.23) 360deg
+  );
   animation: radar-rotate 10s linear infinite;
 }
 
-.live-dot { animation: live-pulse 2s ease-in-out infinite; }
-@keyframes line-rotate { to { --angle: 360deg; } }
-@keyframes radar-rotate { to { transform: rotate(360deg); } }
-@keyframes live-pulse { 50% { opacity: 0.35; } }
+.live-dot {
+  animation: live-pulse 2s ease-in-out infinite;
+}
+@keyframes line-rotate {
+  to {
+    --angle: 360deg;
+  }
+}
+@keyframes radar-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
 
 @media (max-width: 640px) {
-  .framed-hero { background-size: 50% 100%, 100% 160px; }
+  .framed-hero {
+    background-size:
+      50% 100%,
+      100% 160px;
+  }
+}
+
+/* Homepage — condensed editorial system and a scroll-driven recovery route. */
+.home-v2 {
+  --primary: 0.81 0.19 132;
+  --primary-foreground: 0.18 0.035 132;
+  --ring: 0.81 0.19 132;
+}
+.home-v2 ::selection {
+  background: #8ed462;
+  color: #111607;
+}
+.home-v2 :focus-visible {
+  outline-color: #8ed462;
+}
+.home-container {
+  @apply mx-auto w-full max-w-[1440px] px-5 md:px-10;
+}
+.home-display {
+  font-family: "Roboto Condensed", "Space Grotesk", sans-serif;
+  font-weight: 800;
+}
+.home-heading {
+  font-family: "Roboto Condensed", "Space Grotesk", sans-serif;
+  font-size: clamp(2.75rem, 5.4vw, 5.4rem);
+  font-weight: 800;
+  line-height: 0.93;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+}
+.home-hero {
+  background:
+    radial-gradient(
+      circle at 78% 22%,
+      rgba(142, 212, 98, 0.065),
+      transparent 28%
+    ),
+    #090909;
+}
+.home-hero-title {
+  font-size: clamp(3rem, 11.4vw, 10.5rem);
+  line-height: 0.79;
+  letter-spacing: -0.055em;
+}
+.home-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(250, 250, 250, 0.68);
+}
+.hero-geometry {
+  stroke-dasharray: 8 14;
+  animation: route-dash 18s linear infinite;
+}
+.route-visual {
+  color: #8ed462;
+}
+.route-progress {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  will-change: stroke-dashoffset;
+}
+.home-stat {
+  @apply flex min-h-40 flex-col justify-center border-white/10 p-5 md:p-7;
+}
+.home-stat:nth-child(odd) {
+  border-right-width: 1px;
+}
+.home-stat:nth-child(-n + 2) {
+  border-bottom-width: 1px;
+}
+.home-stat > span {
+  @apply font-mono text-[9px] uppercase tracking-[0.14em] text-white/40;
+}
+.home-stat > strong {
+  @apply mt-3 text-4xl tracking-[-0.04em] text-white;
+  font-family: "Roboto Condensed", "Space Grotesk", sans-serif;
+  font-weight: 800;
+}
+.home-stat > small {
+  @apply mt-2 text-[11px] leading-relaxed text-white/35;
+}
+.home-risk-block {
+  @apply border-b border-white/10 p-6 last:border-b-0 md:min-h-72 md:p-8;
+}
+.home-risk-block h3 {
+  @apply mt-12 max-w-xs font-display text-2xl font-medium leading-[1.08] tracking-[-0.04em] md:mt-16 md:text-3xl;
+}
+.home-risk-block p {
+  @apply mt-5 max-w-sm text-sm leading-relaxed text-white/45;
+}
+.security-orbit > div:first-child {
+  animation: radar-rotate 24s linear infinite;
+}
+.home-faq summary::-webkit-details-marker {
+  display: none;
+}
+.home-faq[open] summary {
+  color: #8ed462;
+}
+@keyframes route-dash {
+  to {
+    stroke-dashoffset: -440;
+  }
+}
+
+@media (min-width: 768px) {
+  .home-outline {
+    -webkit-text-stroke-width: 1.5px;
+  }
+  .home-risk-block {
+    border-right-width: 1px;
+    border-bottom-width: 0;
+  }
+  .home-risk-block:last-child {
+    border-right-width: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-stat {
+    min-height: 172px;
+    border-bottom-width: 0;
+    border-right-width: 1px;
+  }
+  .home-stat:last-child {
+    border-right-width: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
