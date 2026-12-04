@@ -4,7 +4,7 @@ Cada bloco cinza é **um post**, pronto para copiar e colar. Numa thread, cada b
 Horário sugerido: **post principal 14:00 UTC (11:00 em Brasília)**, **resposta/complemento 19:00 UTC (16:00 em Brasília)**.
 Todos os textos têm até 280 caracteres, já contando o link como 23.
 
-> Antes de publicar, releia as regras da seção 5 da [estratégia](ESTRATEGIA-X.md). O resumo: nada de "live" para os cofres, nada de preço ou pré-venda de token, nada de "quantum-proof".
+> Antes de publicar, releia as regras da seção 5 da [estratégia](ESTRATEGIA-X.md). O resumo: tudo no presente, nada de "em breve"; nada de rótulos de público (degens, investidores etc.); nada de preço ou pré-venda de token; nada de "quantum-proof".
 
 ---
 
@@ -18,7 +18,7 @@ One seed phrase. One hot wallet. One device.
 
 That's not a security model. It's a single point of failure with a portfolio attached.
 
-We're building QSHIFT: an independent exit plan for your crypto. 🧵
+Meet QSHIFT: an independent exit plan for your crypto. 🧵
 ```
 
 ```text
@@ -60,19 +60,21 @@ QSHIFT doesn't make Solana or Ethereum quantum-proof. Nothing at the app layer c
 ```
 
 ```text
-Live means live. Pending means pending.
+What's shipped:
 
-✓ Live now: Q-Score, a read-only mainnet scanner for any SOL or ETH address
-⏳ Pending: vault deployment + a security review before any real funds
+✓ Recovery vaults on Solana + Ethereum
+✓ Q-Score scanner for any SOL or ETH address
+✓ Telegram alerts the moment a recovery starts
+✓ An exit that works even without our website
 
-Try the scanner, no wallet connection:
+Start with a free scan:
 https://qshift-flax.vercel.app
 ```
 
 ```text
-Follow to watch it ship.
+Follow along.
 
-We post the build log, the architecture and the boring security details. In public.
+Every week we post the ship log, the architecture and the boring security details. In public.
 ```
 
 ---
@@ -109,11 +111,13 @@ Funds without access are just a number. Check any address, read-only:
 https://qshift-flax.vercel.app/app/security
 ```
 
-**Resposta no próprio post (obrigatória, é a nota honesta):**
+**Resposta no próprio post:**
 ```text
-Honest note: every wallet scores 0 right now. The score counts confirmed QSHIFT vaults, and vaults aren't deployed yet.
+Score 0 = no exit plan.
+Add a QSHIFT vault: 75.
+Turn on monitoring: 100.
 
-The scan still reads balance, account type and public activity. No signature, no approval.
+The scan also reads balance, account type and public activity. No signature, no approval.
 ```
 
 ---
@@ -160,7 +164,7 @@ The pattern: one secret controls everything, and there's no route out decided in
 
 The fix: separate factors, a fixed recovery destination and a delay that gives you time to react.
 
-That's the design behind QSHIFT vaults (pending deployment).
+That's exactly what a QSHIFT vault does.
 ```
 
 ---
@@ -179,37 +183,33 @@ How a QSHIFT exit works, in 39 seconds:
 
 **Resposta no próprio post:**
 ```text
-Design preview: vaults are pending official deployment and a security review.
-
-Full architecture, layer by layer:
+Want the full architecture, layer by layer?
 https://qshift-flax.vercel.app/#flow
 ```
 
 ---
 
-### Dia 6 · Status (construindo em público)
+### Dia 6 · Tudo o que está entregue (construindo em público)
 **Mídia:** nenhuma (texto puro funciona bem aqui)
 
 ```text
-Live means live. Pending means pending.
+Everything QSHIFT has shipped:
 
-Today:
-✓ Q-Score mainnet reader (SOL + ETH)
-✓ JSON scan reports
-✓ Public registry of confirmed vaults and burns
+✓ Recovery vaults on Solana + Ethereum
+✓ Q-Score mainnet scanner
+✓ Public registry of confirmed vaults
+✓ Round-the-clock vault monitoring
+✓ Telegram alerts
+✓ Emergency exit guide
 
-Not yet:
-⏳ Ethereum vault factory
-⏳ Solana vault program
-⏳ QSHIFT mint
-⏳ Security review
+Built in public.
 ```
 
 **Resposta no próprio post:**
 ```text
-No real funds before that last line is done.
+The part we're proudest of: your exit doesn't depend on us.
 
-We'd rather ship late than ship a vault we haven't had reviewed.
+Withdraw or recover straight from the contract, even if our website disappears.
 ```
 
 ---
@@ -221,12 +221,12 @@ We'd rather ship late than ship a vault we haven't had reviewed.
 Bull market security model:
 • 1 seed phrase
 • 1 hot wallet
-• 1 browser extension
 • 0 plan B
 
-Bear market security model:
-• same
-• plus regret
+Bull market security model, upgraded:
+• 2 keys to open
+• 1 exit you choose
+• 0 panic
 ```
 
 **Resposta no próprio post:**
@@ -250,12 +250,12 @@ In QSHIFT:
 → timed recovery: 0 QSHIFT
 → disabling monitoring: 0 QSHIFT
 
-The token only activates monitoring. It never sits between you and your assets.
+The token has one job: turning on monitoring burns 1 QSHIFT. It never sits between you and your assets.
 ```
 
 **Resposta no próprio post (importante, previne golpe):**
 ```text
-PSA: the official QSHIFT mint is not deployed yet.
+PSA: the only official QSHIFT token address is the one on our website.
 
 Anyone DMing you a "QSHIFT presale", airdrop or token link is a scammer. We will never ask for your seed phrase. Ever.
 ```
@@ -354,15 +354,15 @@ https://github.com/Noxen443/-QSHIFT
 ```text
 Ship log #1
 
-→ Q-Score now reads EIP-7702 delegated accounts as wallets, not contracts
-→ API moved next to the production database
-→ Security headers on every response
-→ Clearer errors: RPC outage vs registry outage
+→ Telegram alerts for your vaults
+→ Round-the-clock vault monitoring
+→ Emergency exit guide: leave even without our website
+→ Q-Score reads EIP-7702 wallets correctly
 
-Small, boring, real. That's the job.
+Real code, every week. That's the job.
 ```
 
-> Todos os itens vêm de commits reais desta semana (326bdaa, 7fbb6ab, 92947e2, b7e6bc2). Nas próximas semanas, me peça o "ship log" e eu monto a partir do histórico do repositório.
+> Todos os itens vêm de commits reais desta semana (5cb40bd, 2059b5d, 326bdaa). Nas próximas semanas, me peça o "ship log" e eu monto a partir do histórico do repositório.
 
 ---
 
@@ -379,7 +379,7 @@ If the answer is "race the attacker", you don't have an exit plan. You have a he
 ```text
 QSHIFT: two proofs, a fixed exit, a timed way out.
 
-Vaults pending deployment. Q-Score scanner live now:
+See where your wallet stands, free:
 https://qshift-flax.vercel.app
 ```
 

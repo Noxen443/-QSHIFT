@@ -249,9 +249,9 @@ window.render = t => {
   const act = t < 9.6 ? 1 : t < 21.6 ? 2 : 3;
   const labels = { 1: '[ 01 / The problem ]', 2: '[ 02 / The response ]', 3: '[ 03 / Your call ]' };
   const bottom = act === 3
-    ? { left: '<i class="dot"></i>Q-Score scanner: live on mainnet', right: 'Vaults: pending deployment' }
+    ? { left: '<i class="dot"></i>Q-Score scanner: live on mainnet', right: 'Vaults: Solana + Ethereum' }
     : act === 2 && t > 11.4
-      ? { left: 'Design preview · vaults not live yet', right: 'Status: pending deployment' }
+      ? { left: 'Non-custodial recovery vaults', right: 'Solana + Ethereum' }
       : { left: 'Non-custodial protection layer', right: 'Solana + Ethereum' };
 
   stage.innerHTML =

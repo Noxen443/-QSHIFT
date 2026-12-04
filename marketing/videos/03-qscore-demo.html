@@ -151,7 +151,7 @@ function endCard(t) {
       <div class="mono" style="font-size:26px;letter-spacing:.03em;text-transform:none">${URL_TEXT}</div>
     </div>
     <div style="margin-top:56px;border-top:1.5px solid rgba(250,250,250,.14);padding-top:22px;font-size:24px;line-height:1.45;color:rgba(250,250,250,.6);${E.rise(t, s + 1.8, 0.6, 12)}">
-      Honest note: every wallet scores 0 today. The score counts confirmed QSHIFT vaults, and vaults are not live yet.</div>
+      Score 0 means no exit plan. Add a QSHIFT vault: 75. Turn on monitoring: 100.</div>
   </div>`;
 }
 
@@ -170,7 +170,7 @@ window.render = async t => {
   bg.innerHTML = E.chrome(t, D, {
     label: '[ Live demo · real mainnet data ]',
     left: t >= 20.6 ? '<i class="dot"></i>Q-Score scanner: live on mainnet' : 'Recorded on the live site',
-    right: t >= 20.6 ? 'Vaults: pending deployment' : 'Ethereum mainnet · Dec 2026',
+    right: t >= 20.6 ? 'Vaults: Solana + Ethereum' : 'Ethereum mainnet · Dec 2026',
   });
   fg.innerHTML = (t < 20.6
     ? `<div class="abs" style="inset:0;clip-path:inset(404px 64px 70px 64px)">${highlight(t, B.balance, 8.4, 10.4, 'var(--lime)', cam) + highlight(t, B.score, 10.6, 12.7, 'var(--red)', cam)}</div>` + cursor(t, cam)

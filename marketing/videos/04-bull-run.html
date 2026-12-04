@@ -93,11 +93,11 @@ function s7(t) { // CTA
   return `<div class="abs" style="left:64px;right:64px;top:180px">
     <div class="mono lime" style="font-size:18px">${E.type('[ Solana + Ethereum ]', E.p(t, 15.5, 0.4))}</div>
     <div class="display" style="font-size:210px;margin-top:30px;line-height:.84">
-      ${E.line(t, 15.55, 'Vaults')}
-      ${E.line(t, 15.75, '<span class="lime">coming soon.</span>')}
+      ${E.line(t, 15.55, 'Your exit')}
+      ${E.line(t, 15.75, '<span class="lime">is ready.</span>')}
     </div>
     <div style="margin-top:64px;display:flex;align-items:center;gap:28px;${E.rise(t, 16.3, 0.5, 20)}">
-      <div class="display" style="background:var(--lime);color:var(--ink);font-size:50px;padding:24px 32px 20px;letter-spacing:-.02em">Follow for launch →</div>
+      <div class="display" style="background:var(--lime);color:var(--ink);font-size:50px;padding:24px 32px 20px;letter-spacing:-.02em">Lock in your exit →</div>
     </div>
     <div class="mono" style="margin-top:30px;font-size:26px;letter-spacing:.03em;text-transform:none;${E.rise(t, 16.6, 0.5, 12)}">${URL_TEXT}</div>
   </div>`;
@@ -108,7 +108,7 @@ window.render = t => {
   stage.innerHTML =
     H.chart(t, 0, 15.5, { seed: 7, alpha: chartA }) +
     H.sparks(t, { n: 36, alpha: 0.8 }) +
-    E.chrome(t, D, { label: '[ Ride the whole run ]', left: 'Solana + Ethereum', right: 'Vaults: coming soon' }) +
+    E.chrome(t, D, { label: '[ Ride the whole run ]', left: 'Solana + Ethereum', right: 'Non-custodial vaults' }) +
     s1(t) + s2(t) + s3(t) + s4(t) + s5(t) + s6(t) + s7(t) +
     H.flash(t, FLASHES, { max: 0.35 });
 };

@@ -1,32 +1,29 @@
 # QSHIFT no X — Estratégia de marketing
 
-*Versão 1 · 04/12/2026 · baseada no código do repositório e no site ao vivo (qshift-flax.vercel.app)*
+*Versão 2 · 04/12/2026 · baseada no código do repositório e no site ao vivo (qshift-flax.vercel.app)*
 
 ---
 
-## 1. Ponto de partida: o que é verdade hoje
+## 1. Ponto de partida: o que está entregue
 
-Todo o marketing parte desta tabela. Nenhum post pode prometer o que está na coluna da direita como se já existisse.
+Todo o marketing fala disto, no presente:
 
-| No ar agora (pode divulgar como "live") | Ainda não existe (só como "pending" / design) |
+| Entregue | O que é |
 |---|---|
-| Scanner **Q-Score**: leitura de qualquer endereço Solana ou Ethereum na mainnet, sem conectar carteira e sem assinatura | Cofres no Ethereum (factory não implantada) |
-| Relatório do scan em JSON | Cofres na Solana (programa não implantado) |
-| Registro público de cofres confirmados e de queimas | Token QSHIFT (mint não criado) |
-| Site e arquitetura explicada | Monitoramento por queima de token |
-| Código público no GitHub | Auditoria / revisão de segurança independente |
+| Cofres de recuperação na **Solana** e no **Ethereum** | Dois fatores para sacar, endereço de recuperação fixo, saída com timelock |
+| Scanner **Q-Score** | Lê qualquer endereço SOL ou ETH na mainnet, sem conectar carteira e sem assinatura |
+| Monitoramento 24 h + **alertas no Telegram** | Alerta crítico quando alguém pede a recuperação de um cofre |
+| **Guia de saída de emergência** | Sacar ou recuperar direto pelo contrato (Etherscan) ou por script na Solana, mesmo sem o site |
+| Token **QSHIFT** (ERC-20 na Elysium) | Ativar o monitoramento de um cofre queima 1 QSHIFT. Sacar, recuperar e desligar o monitoramento custam 0 |
+| Registro público de cofres confirmados e de queimas | Só conta o que foi confirmado on-chain |
 
-Verificado em 04/12: `deploymentStatus` retorna tudo `false`, com 0 cofres e 0 QSHIFT queimados.
+### ⚠️ Antes do primeiro post: ligar tudo no site
 
-### ⚠️ Problema que afeta a divulgação: toda carteira tira 0 no Q-Score
+Em 04/12, o endpoint `deploymentStatus` do site em produção (`qshift-flax.vercel.app`) ainda retorna tudo `false`: cofres, token, monitoramento e Telegram. O código novo já está no ar, mas faltam as variáveis de ambiente na Vercel: `VITE_EVM_FACTORY_ADDRESS`, `VITE_SOLANA_PROGRAM_ID`, `VITE_QSHIFT_TOKEN`, `CRON_SECRET` e `TELEGRAM_BOT_TOKEN`. Sem elas, quem clicar em "Lock in your exit" encontra a criação de cofre desligada. Para conferir, abra `https://qshift-flax.vercel.app/api/trpc/qshift.deploymentStatus` e veja se tudo está `true`.
 
-A nota só sobe quando a carteira tem um cofre QSHIFT confirmado (`server/qshiftRouter.ts`, linha 74: `confirmedVaults > 0 ? 75 + … : 0`). Como ainda não existem cofres, **100% das carteiras tiram 0/100**.
+### Q-Score como gancho
 
-Se a chamada principal for "descubra sua nota", todo mundo recebe 0, e o público cripto do X logo enxerga aí uma tática de medo. Como contornei isso no material:
-
-- Os posts tratam o scanner como **prova de que o produto é real** ("leitura de verdade na mainnet, sem assinatura"), não como "sua nota".
-- O vídeo de demonstração e o post dele trazem uma **nota honesta**: "todo mundo tira 0 hoje, porque os cofres ainda não estão no ar".
-- **Recomendação de produto** (fora do marketing, mas importante): fazer a nota variar antes do lançamento. Sinais que o próprio scanner já lê ou poderia ler: tipo de conta (EOA, contrato, delegação EIP-7702), atividade pública, idade da conta e, no Ethereum, aprovações de tokens em aberto. Outra opção é trocar o número por um status ("Sem plano de saída / Parcial / Configurado").
+A nota é 0 sem cofre, 75 com um cofre QSHIFT confirmado e 100 com o monitoramento ligado (`server/qshiftRouter.ts`, linha 74). Nos posts: "Score 0 = no exit plan. Add a QSHIFT vault: 75. Turn on monitoring: 100."
 
 ---
 
@@ -39,7 +36,7 @@ Se a chamada principal for "descubra sua nota", todo mundo recebe 0, e o públic
 **Inimigo:** o ponto único de falha (uma seed, uma carteira quente, um dispositivo). Não atacamos concorrentes, atacamos o hábito.
 
 **Diferenciais, em ordem de força:**
-1. **Honestidade radical.** "Live means live. Pending means pending." Quase nenhum projeto cripto fala assim, e no X a honestidade vira conteúdo.
+1. **A gente entrega.** "While the timeline talks, we ship." Tudo o que falamos já está construído, e o código é público.
 2. **Sua saída nunca depende do token.** Saque, recuperação e desligar o monitoramento custam 0 QSHIFT.
 3. **Nem nós podemos mudar o destino.** O endereço de recuperação é fixado na criação e não há nenhum override do suporte.
 4. **Sem promessa quântica.** Risco quântico entra como critério de projeto, não como contagem regressiva. Isso nos separa dos projetos "quantum-proof" oportunistas.
@@ -50,7 +47,7 @@ Se a chamada principal for "descubra sua nota", todo mundo recebe 0, e o públic
 
 | Público | O que sente | Mensagem que funciona |
 |---|---|---|
-| **Holders de SOL/ETH com carteira quente** (principal) | Medo difuso de perder tudo; já viu amigo ser drenado | "Your bags can be safe. Your access can still be cooked." |
+| **Quem guarda SOL/ETH em carteira quente** (principal) | Medo difuso de perder tudo; já viu amigo ser drenado | "Your bags can be safe. Your access can still be cooked." |
 | **Usuários preocupados com segurança** (hardware, multisig) | Desconfiam de tudo; querem detalhe técnico | Threads de arquitetura, código, limites declarados |
 | **Devs e pesquisadores de segurança** | Credibilidade técnica; criticam promessas exageradas | PDA/CREATE2, commitment, "o que NÃO fazemos" |
 | **Influenciadores de segurança cripto** | Buscam conteúdo útil para compartilhar | Educação neutra (5 formas de perder acesso) |
@@ -60,7 +57,7 @@ Se a chamada principal for "descubra sua nota", todo mundo recebe 0, e o públic
 ## 4. Voz
 
 - **Inglês** em todos os posts (a mesma língua do site e do público principal). Uma versão em português pode vir depois, para a comunidade BR.
-- **Direto, seco, com humor degen** ("cooked", "bags", "pray") **e preciso tecnicamente**. Os dois juntos são o que o site já faz bem.
+- **Direto, seco, com humor cripto** ("cooked", "bags", "pray") **e preciso tecnicamente**. Os dois juntos são o que o site já faz bem.
 - **Frases curtas.** Uma ideia por linha. Muito espaço em branco.
 - **Nunca alarmista.** Medo vende uma vez e queima a marca. Mostramos o problema e logo depois a rota de saída.
 - Sem hashtags e sem cashtags ($SOL, $ETH) em excesso: no X atual elas não ajudam e soam a spam.
@@ -72,18 +69,16 @@ Se a chamada principal for "descubra sua nota", todo mundo recebe 0, e o públic
 Estas regras protegem a marca e você. **Antes de publicar qualquer post, confira:**
 
 **Nunca diga:**
-- que os cofres estão no ar, que "funcionam", ou "crie seu cofre agora";
-- que algo foi **auditado** (ainda não foi);
+- "em breve", "coming soon", "launch", "next", "pending", "not live", "design preview": tudo no presente;
+- palavras que rotulam o público: degen(s), investor(s), whale(s), holder(s), trader(s). Fale direto com a pessoa ("you");
+- que algo foi **auditado** (o próprio app avisa que os contratos não têm auditoria independente);
 - "quantum-proof", "quantum-safe", "100% seguro", "garantido", "impossível de hackear";
-- qualquer coisa sobre **preço, compra, pré-venda, airdrop, listagem, retorno ou "pump"** do token. O token nem existe ainda. Fale só da **utilidade como desenhada**;
+- qualquer coisa sobre **preço, compra, pré-venda, airdrop, listagem, retorno ou "pump"** do token. Fale só da **utilidade**: ativar o monitoramento queima 1 QSHIFT;
 - o nome ou a carteira de **pessoas reais**. Nos exemplos, use o endereço de queima (`0x…dEaD`), carteiras suas ou endereços fictícios marcados como ilustrativos.
 
 **Sempre:**
-- marque como *design preview*, *pending* ou *coming* tudo o que não está no ar;
 - diga "read-only, no wallet connection" ao chamar para o scanner;
-- avise contra golpes: **ninguém da QSHIFT vai pedir seed por DM nem vender "presale"** (veja o post do dia 8).
-
-**Compromisso público que os posts assumem** (e que o próprio site já diz): *nenhum fundo real antes de uma revisão de segurança*. Só publique isso se pretende cumprir.
+- avise contra golpes: **ninguém da QSHIFT vai pedir seed por DM nem vender "presale"**, e o único endereço oficial do token é o que está no site (veja o post do dia 8).
 
 ---
 
@@ -92,7 +87,7 @@ Estas regras protegem a marca e você. **Antes de publicar qualquer post, confir
 | Pilar | % | Exemplos |
 |---|---|---|
 | **1. O problema** (educação) | 35% | Formas de perder acesso, seed como ponto único de falha, enquetes |
-| **2. Como funciona / construindo em público** | 30% | Threads de arquitetura, "ship log" semanal com commits reais, status live/pending |
+| **2. Como funciona / construindo em público** | 30% | Threads de arquitetura, "ship log" semanal com commits reais, lista do que foi entregue |
 | **3. Prova de produto** | 20% | Demos do Q-Score, vídeos, relatório JSON |
 | **4. Conversa** | 15% | Enquetes, respostas, comentários sobre notícias de segurança |
 
@@ -116,6 +111,9 @@ O calendário completo, com os textos prontos, está em [`POSTS-14-DIAS.md`](POS
 | `videos/out/qshift-01-one-key-teaser.mp4` | 27 s · teaser de marca · post fixado (dia 1) e reposts |
 | `videos/out/qshift-02-how-it-works.mp4` | 39 s · explicador em 4 passos (dia 5) |
 | `videos/out/qshift-03-qscore-live-demo.mp4` | 25 s · demonstração real do scanner no site ao vivo (dia 3) |
+| `videos/out/qshift-04-ride-the-whole-run.mp4` | 18 s · série de alta: "Your exit is ready." (dia 15, ou post fixado) |
+| `videos/out/qshift-05-trade-fast-hold-strong.mp4` | 17 s · série de alta: "Trade fast. Hold strong." (dia 17) |
+| `videos/out/qshift-06-we-ship.mp4` | 18 s · série de alta: "It's built. It's yours." (dia 19) |
 | `imagens/*.png` | Quadros 1080×1080 para posts com imagem |
 
 Especificações: MP4 H.264, 1080×1080 (1:1, ocupa bem o feed no celular), 30 fps, trilha de áudio silenciosa. Todo o texto está na tela, porque o X toca vídeos sem som. Se quiser música, adicione no CapCut com uma faixa licenciada.
@@ -136,7 +134,7 @@ Os vídeos são gerados por código (`videos/*.html` + `videos/render.cjs`). Par
 
 ### Bio sugerida (até 160 caracteres)
 
-> One key is not an exit plan. Non-custodial recovery vaults for Solana + Ethereum. Free Q-Score scanner live now. Vaults: pending.
+> One key is not an exit plan. Non-custodial recovery vaults for Solana + Ethereum. Two keys to open. One exit you choose.
 
 **Nome:** `QSHIFT/` · **Link:** o site · **Foto:** `imagens/avatar-qshift.png` (logo oficial, centralizada para o recorte redondo) · **Banner:** `imagens/banner-one-key.png` (1500×500, com a logo).
 

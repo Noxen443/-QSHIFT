@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>QSHIFT — Trade like a degen. Hold like a whale.</title>
+<title>QSHIFT — Trade fast. Hold strong.</title>
 <link rel="stylesheet" href="lib/brand.css" />
 <style>
   :root { --lime: #9ef43a; }
@@ -21,30 +21,29 @@ const D = (window.DURATION = 17);
 const stage = document.getElementById('stage');
 const URL_TEXT = 'qshift-flax.vercel.app';
 
-function degen(t) { // 0–3: chaos
+function trade(t) { // 0–3: chaos
   if (t >= 3.0) return '';
   const r = E.rng(Math.floor(t * 30) * 7 + 1);
   const g = t % 0.5 < 0.08; // glitch on each beat
   const dx = g ? (r() - 0.5) * 50 : 0;
-  const words = [['Trade', 0.1, ''], ['like a', 0.5, ''], ['degen.', 0.9, 'red']];
+  const words = [['Trade', 0.1, ''], ['fast.', 0.6, 'red']];
   return `<div class="abs" style="inset:0;transform:${H.shake(t, 7)}">
     ${H.candles(t, { alpha: 1 })}
-    <div class="abs mono red" style="left:64px;top:150px;font-size:18px">[ Degen mode: on ]</div>
-    <div class="abs display" style="left:64px;top:240px;font-size:230px;line-height:.84">
+    <div class="abs mono red" style="left:64px;top:150px;font-size:18px">[ Trading mode: on ]</div>
+    <div class="abs display" style="left:64px;top:290px;font-size:260px;line-height:.84">
       ${words.map(([w, s, c]) => H.punch(t, s, `<span class="${c}" style="position:relative">${g && t > s ? `<span class="abs" style="left:${dx}px;top:0;color:var(--lime);opacity:.7;clip-path:inset(${r() * 60}% 0 ${r() * 20}% 0)">${w}</span>` : ''}${w}</span>`, { from: 1.5, d: 0.3 })).join('')}
     </div>
-  </div>` + H.flash(t, [0.1, 0.5, 0.9], { color: '255,112,93', max: 0.3, dur: 0.1 });
+  </div>` + H.flash(t, [0.1, 0.6], { color: '255,112,93', max: 0.3, dur: 0.1 });
 }
 
-function whale(t) { // 3–5.5: calm
+function hold(t) { // 3–5.5: calm
   return H.scene(t, 3.0, 5.5, `
     <div class="abs" style="inset:0;transform:scale(${1 + 0.05 * E.p(t, 3.0, 2.5)})">
       ${H.sparks(t, { n: 30, alpha: 0.6, speed: 0.4 })}
-      <div class="abs mono lime" style="left:64px;top:150px;font-size:18px">${E.type('[ Whale mode: calm ]', E.p(t, 3.05, 0.5))}</div>
-      <div class="abs display" style="left:64px;top:240px;font-size:230px;line-height:.84">
+      <div class="abs mono lime" style="left:64px;top:150px;font-size:18px">${E.type('[ Holding mode: calm ]', E.p(t, 3.05, 0.5))}</div>
+      <div class="abs display" style="left:64px;top:290px;font-size:260px;line-height:.84">
         ${E.line(t, 3.1, 'Hold', 0.8)}
-        ${E.line(t, 3.35, 'like a', 0.8)}
-        ${E.line(t, 3.6, '<span class="lime">whale.</span>', 0.8)}
+        ${E.line(t, 3.45, '<span class="lime">strong.</span>', 0.8)}
       </div>
     </div>`, { fi: 0 });
 }
@@ -89,9 +88,9 @@ function outro(t) { // 13.5–17
     </div>
     ${H.burst(t, 13.85, 540, 280, { n: 40 })}
     <div class="abs display" style="left:0;right:0;top:450px;text-align:center;font-size:150px">${E.line(t, 13.9, 'QSHIFT<span class="lime">/</span>')}</div>
-    <div class="abs mono dim" style="left:0;right:0;top:615px;text-align:center;font-size:20px">${E.type('Vaults coming soon · Solana + Ethereum', E.p(t, 14.2, 0.6))}</div>
+    <div class="abs mono dim" style="left:0;right:0;top:615px;text-align:center;font-size:20px">${E.type('Non-custodial vaults · Solana + Ethereum', E.p(t, 14.2, 0.6))}</div>
     <div class="abs" style="left:0;right:0;top:700px;display:flex;justify-content:center;${E.rise(t, 14.6, 0.5, 18)}">
-      <div class="display" style="background:var(--lime);color:var(--ink);font-size:48px;padding:24px 32px 20px;letter-spacing:-.02em">Follow the launch →</div>
+      <div class="display" style="background:var(--lime);color:var(--ink);font-size:48px;padding:24px 32px 20px;letter-spacing:-.02em">Lock in your exit →</div>
     </div>
     <div class="abs mono" style="left:0;right:0;top:830px;text-align:center;font-size:24px;letter-spacing:.03em;text-transform:none;${E.rise(t, 14.9, 0.5, 10)}">${URL_TEXT}</div>`;
 }
@@ -99,10 +98,10 @@ function outro(t) { // 13.5–17
 window.render = t => {
   stage.innerHTML =
     E.chrome(t, D, {
-      label: t < 3 ? '[ Degen mode ]' : '[ Whale mode ]',
-      left: 'Solana + Ethereum', right: 'Vaults: coming soon', noGrid: t < 3,
+      label: t < 3 ? '[ Trading mode ]' : '[ Holding mode ]',
+      left: 'Solana + Ethereum', right: 'Non-custodial vaults', noGrid: t < 3,
     }) +
-    degen(t) + whale(t) + split(t) + rules(t) + outro(t) +
+    trade(t) + hold(t) + split(t) + rules(t) + outro(t) +
     H.flash(t, [3.0, 10.1, 10.7, 11.3, 13.5], { max: 0.3 });
 };
 window.render(0);
