@@ -1,11 +1,11 @@
 [toolchain]
-anchor_version = "0.30.1"
+anchor_version = "1.2.2"
 
 [programs.localnet]
 qshift_vault = "4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vigw"
 
-[registry]
-url = "https://api.apr.dev"
+[programs.mainnet]
+qshift_vault = "4wBqpZM9xaSheZzJSMawUKKwhdpChKbZ5eu5ky4Vigw"
 
 [provider]
 cluster = "localnet"

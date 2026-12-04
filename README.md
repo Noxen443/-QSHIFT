@@ -22,9 +22,9 @@ recovery destination and a recovery delay that nobody, including QSHIFT, can cha
 
 ## Requirements
 
-- Node.js 20 or newer and npm
-- A MySQL 8 or MariaDB 10.6+ database (PlanetScale, Railway, RDS or self-hosted) for the registry
-- Optional: Rust + Anchor 0.30.1 and the Solana CLI to build and deploy the program
+- Node.js 22 and npm (package.json pins `22.x`, the version the Vercel build uses)
+- A MySQL 8 compatible database (TiDB Cloud, Railway, RDS or self-hosted) for the registry
+- Optional: Rust, Solana CLI 4.x and Anchor CLI 1.2.2 (`cargo install --git https://github.com/otter-sec/anchor --tag v1.2.2 anchor-cli --locked`) to build and deploy the program, which stays on `anchor-lang` 0.30.1
 
 ## Local development
 
@@ -67,7 +67,7 @@ See `.env.example` for the full list. In short:
 ### Vercel
 
 The repository is ready for Vercel: `vercel.json` builds the SPA from `dist/public` and
-routes `/api/*` to the serverless function in `api/[...path].ts`. Set the environment
+rewrites `/api/*` to the single serverless function in `api/index.ts` (a bracketed `[...path]` name is not a catch-all outside Next.js). Set the environment
 variables above in the Vercel project, then deploy. Run `npm run db:migrate` once against
 the production database before the first deploy.
 
