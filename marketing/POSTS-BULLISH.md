@@ -67,7 +67,9 @@ Edição no estilo de filme: planos escuros em 3D (um cofre monolito no deserto 
 
 Roteiro: "For centuries, wealth had walls." → "Then money became code." → "And everything you own hung on one key." → "One seed phrase. One device. One bad day." → **"Not anymore."** → duas luzes se encontram e o cofre acende → "Two keys to open. One exit you choose." → um caminho de luz sai do cofre até o horizonte → "Withdraw it. Recover it. Watch it." → "Your exit works even without us." → vista de cima do cofre → "The quantum shift is here." → logo, "QSHIFT/" e "The exit plan for your crypto."
 
-**Música:** o vídeo sai sem som. Ele pede uma trilha cinematográfica (piano ou ambiente que cresce). Pontos para encaixar no CapCut: a virada em "Not anymore." (17,2 s), o clarão do cofre acendendo (20,1 s) e a revelação da logo (37,4 s).
+**Som:** o vídeo já sai com efeitos sonoros sincronizados com cada corte: vento e um grave escuro nas cenas 3D, um "whoosh" a cada corte, um sino leve na palavra em verde, faíscas no campo quântico, o zumbido da chave piscando, uma subida de tensão que corta seco em "Not anymore." com um impacto forte, os dois feixes de luz vindo da esquerda e da direita, o estrondo do cofre acendendo, o caminho de luz disparando, três batidas em "Withdraw it. Recover it. Watch it." e um sino final na logo. Tudo foi sintetizado do zero, então não há direito autoral de ninguém.
+
+Se quiser música por baixo, coloque no CapCut com volume baixo (os efeitos são o destaque). Os pontos fortes são a virada em "Not anymore." (17,2 s), o cofre acendendo (20,1 s) e a logo (37,4 s).
 
 ```text
 For centuries, wealth had walls.

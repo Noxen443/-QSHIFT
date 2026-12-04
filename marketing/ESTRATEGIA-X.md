@@ -112,14 +112,14 @@ O calendário completo, com os textos prontos, está em [`POSTS-14-DIAS.md`](POS
 | `videos/out/qshift-02-how-it-works.mp4` | 39 s · explicador em 4 passos (dia 5) |
 | `videos/out/qshift-03-qscore-live-demo.mp4` | 25 s · demonstração real do scanner no site ao vivo (dia 3) |
 | `videos/out/qshift-08-token-live.mp4` | 40 s · **lançamento do token**, para o dia em que o contrato for publicado (checklist e textos em `POSTS-TOKEN.md`) |
-| `videos/out/qshift-09-cinematic.mp4` | 42 s · 16:9 · **cinematográfico**: cofre 3D, cartões em serifa, "The quantum shift is here." (textos em `POSTS-BULLISH.md`; adicione uma trilha) |
+| `videos/out/qshift-09-cinematic.mp4` | 42 s · 16:9 · **cinematográfico**: cofre 3D, cartões em serifa, "The quantum shift is here." com efeitos sonoros (textos em `POSTS-BULLISH.md`) |
 | `videos/out/qshift-07-meet-quantum-shift.mp4` | 33 s · **vídeo de apresentação**, primeiro post e post fixado (textos em `POSTS-BULLISH.md`) |
 | `videos/out/qshift-04-ride-the-whole-run.mp4` | 18 s · série de alta: "Make the quantum shift." (dia 15, ou post fixado) |
 | `videos/out/qshift-05-trade-fast-hold-strong.mp4` | 17 s · série de alta: "Trade fast. Hold strong." (dia 17) |
 | `videos/out/qshift-06-we-ship.mp4` | 18 s · série de alta: "It's built. It's yours." (dia 19) |
 | `imagens/*.png` | Quadros 1080×1080 para posts com imagem |
 
-Especificações: MP4 H.264, 1080×1080 (1:1, ocupa bem o feed no celular), 30 fps, trilha de áudio silenciosa. Todo o texto está na tela, porque o X toca vídeos sem som. Se quiser música, adicione no CapCut com uma faixa licenciada.
+Especificações: MP4 H.264, 1080×1080 (1:1, ocupa bem o feed no celular), 30 fps, trilha de áudio silenciosa (o vídeo 09 é 1920×1080, 24 fps, com efeitos sonoros). Todo o texto está na tela, porque o X toca vídeos sem som. Se quiser música, adicione no CapCut com uma faixa licenciada.
 
 Os vídeos são gerados por código (`videos/*.html` + `videos/render.cjs`). Para mudar um texto, edite o HTML e renderize de novo (veja o `README.md`).
 
