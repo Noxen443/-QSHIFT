@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QSHIFT — Ride the whole run</title>
+<link rel="stylesheet" href="lib/brand.css" />
+<style>
+  :root { --lime: #9ef43a; }
+  .stat .n { font-family: RC; font-weight: 800; font-size: 250px; line-height: .8; color: var(--lime); letter-spacing: -.05em;
+    text-shadow: 0 0 40px rgba(158,244,58,.35); }
+  .stat .l { font-family: RC; font-weight: 700; font-size: 44px; line-height: 1; text-transform: uppercase; letter-spacing: -.01em; margin-top: 22px; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="lib/engine.js"></script>
+<script src="lib/hype.js"></script>
+<script>
+const D = (window.DURATION = 18);
+const stage = document.getElementById('stage');
+const URL_TEXT = 'qshift-flax.vercel.app';
+const FLASHES = [0.6, 2.0, 2.5, 3.0, 3.5, 9.6, 10.1, 10.6, 13.0];
+
+function s1(t) { // BULL SEASON
+  return H.scene(t, 0, 2.0, `
+    <div class="abs mono lime" style="left:64px;top:150px;font-size:18px">${E.type('[ Number go up ]', E.p(t, 0.05, 0.4))}</div>
+    <div class="abs display" style="left:64px;top:240px;font-size:268px;line-height:.82">
+      ${H.punch(t, 0.1, 'Bull')}
+      ${H.punch(t, 0.6, '<span class="lime">season.</span>')}
+    </div>`);
+}
+
+function s2(t) { // NEW HIGHS / NEW WALLETS / NEW MONEY
+  const words = ['highs.', 'wallets.', 'money.'];
+  return words.map((w, i) => H.scene(t, 2.0 + i * 0.5, 2.5 + i * 0.5, `
+    <div class="abs display" style="left:0;right:0;top:300px;text-align:center;font-size:250px;line-height:.86">
+      ${H.punch(t, 2.0 + i * 0.5, `New<br><span class="lime">${w}</span>`, { origin: 'center', from: 1.25 })}
+    </div>`, { fi: 0, fo: 0 })).join('');
+}
+
+function s3(t) { // THIS RUN, RIDE ALL OF IT
+  return H.scene(t, 3.5, 6.0, `
+    <div class="abs display" style="left:64px;right:64px;top:250px;font-size:200px;line-height:.86">
+      ${E.line(t, 3.55, 'This run,')}
+      ${E.line(t, 3.85, '<span class="lime">ride all</span>')}
+      ${E.line(t, 4.05, '<span class="lime">of it.</span>')}
+    </div>`);
+}
+
+function s4(t) { // NO LOST KEYS / NO WHAT IF / NO PANIC
+  const rows = [['No lost keys.', 6.1], ['No “what if”.', 6.6], ['No panic.', 7.1]];
+  return H.scene(t, 6.0, 8.5, `
+    <div class="abs mono lime" style="left:64px;top:170px;font-size:18px">${E.type('[ Hold like you mean it ]', E.p(t, 6.0, 0.4))}</div>
+    <div class="abs" style="left:64px;right:64px;top:250px">
+      ${rows.map(([txt, s], i) => `
+        <div style="display:flex;align-items:center;gap:34px;margin-bottom:34px;${E.rise(t, s, 0.4, 0)};transform:translateX(${(1 - E.outExpo(E.p(t, s, 0.45))) * -120}px)">
+          <div style="width:92px;height:92px;flex:none;background:var(--lime);display:grid;place-items:center;transform:scale(${0.6 + 0.4 * E.outExpo(E.p(t, s + 0.15, 0.3))})">
+            <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#111607" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>
+          </div>
+          <div class="display" style="font-size:132px">${txt}</div>
+        </div>`).join('')}
+    </div>`);
+}
+
+function s5(t) { // A SAFE WAY OUT: 2 / 1 / 0
+  const stats = [['2', 'keys<br>to open', 9.6], ['1', 'exit<br>you choose', 10.1], ['0', 'tokens<br>to leave', 10.6]];
+  return H.scene(t, 8.5, 13.0, `
+    <div class="abs" style="left:64px;right:64px;top:160px">
+      <div class="display" style="font-size:78px">${E.line(t, 8.55, 'QSHIFT gives your crypto')}</div>
+      <div class="display lime" style="font-size:126px;margin-top:14px">${E.line(t, 8.8, 'a safe way out.')}</div>
+    </div>
+    <div class="abs" style="left:64px;right:64px;top:560px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+      ${stats.map(([n, l, s]) => `<div class="stat" style="border-top:3px solid ${t >= s ? 'var(--lime)' : 'rgba(250,250,250,.15)'};padding-top:26px">
+        ${H.punch(t, s, `<div class="n">${n}</div>`, { from: 1.6 })}
+        <div class="l" style="${E.rise(t, s + 0.15, 0.4, 16)}">${l}</div></div>`).join('')}
+    </div>`);
+}
+
+function s6(t) { // logo + HOLD WITH CONFIDENCE
+  return H.scene(t, 13.0, 15.5, `
+    <div class="abs" style="inset:0;filter:drop-shadow(0 0 50px rgba(158,244,58,${0.5 * (1 - E.p(t, 13.6, 1.2))}))">
+      ${E.logoReveal(t, 13.05, 0.55, 'left:360px;top:150px;height:314px')}
+    </div>
+    ${H.burst(t, 13.4, 540, 300, { n: 44 })}
+    <div class="abs display" style="left:0;right:0;top:560px;text-align:center;font-size:170px;line-height:.86">
+      ${E.line(t, 13.6, 'Hold with')}
+      ${E.line(t, 13.8, '<span class="lime">confidence.</span>')}
+    </div>`);
+}
+
+function s7(t) { // CTA
+  if (t < 15.5) return '';
+  return `<div class="abs" style="left:64px;right:64px;top:180px">
+    <div class="mono lime" style="font-size:18px">${E.type('[ Solana + Ethereum ]', E.p(t, 15.5, 0.4))}</div>
+    <div class="display" style="font-size:210px;margin-top:30px;line-height:.84">
+      ${E.line(t, 15.55, 'Vaults')}
+      ${E.line(t, 15.75, '<span class="lime">coming soon.</span>')}
+    </div>
+    <div style="margin-top:64px;display:flex;align-items:center;gap:28px;${E.rise(t, 16.3, 0.5, 20)}">
+      <div class="display" style="background:var(--lime);color:var(--ink);font-size:50px;padding:24px 32px 20px;letter-spacing:-.02em">Follow for launch →</div>
+    </div>
+    <div class="mono" style="margin-top:30px;font-size:26px;letter-spacing:.03em;text-transform:none;${E.rise(t, 16.6, 0.5, 12)}">${URL_TEXT}</div>
+  </div>`;
+}
+
+window.render = t => {
+  const chartA = t < 13 ? 0.32 : t < 15.5 ? 0.12 : 0.22;
+  stage.innerHTML =
+    H.chart(t, 0, 15.5, { seed: 7, alpha: chartA }) +
+    H.sparks(t, { n: 36, alpha: 0.8 }) +
+    E.chrome(t, D, { label: '[ Ride the whole run ]', left: 'Solana + Ethereum', right: 'Vaults: coming soon' }) +
+    s1(t) + s2(t) + s3(t) + s4(t) + s5(t) + s6(t) + s7(t) +
+    H.flash(t, FLASHES, { max: 0.35 });
+};
+window.render(0);
+</script>
+</body>
+</html>

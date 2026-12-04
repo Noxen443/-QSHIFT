@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QSHIFT — While the timeline talks, we ship</title>
+<link rel="stylesheet" href="lib/brand.css" />
+<style>
+  :root { --lime: #9ef43a; }
+  .row { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid rgba(250,250,250,.12); padding: 26px 0; }
+  .row .txt { font-family: RC; font-weight: 800; font-size: 70px; text-transform: uppercase; letter-spacing: -.035em; line-height: .9; }
+  .pill { font-family: JB; font-weight: 700; font-size: 22px; letter-spacing: .14em; padding: 12px 18px; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="lib/engine.js"></script>
+<script src="lib/hype.js"></script>
+<script>
+const D = (window.DURATION = 18);
+const stage = document.getElementById('stage');
+const URL_TEXT = 'qshift-flax.vercel.app';
+// Real upgrades from this week's commits, in plain words.
+const TICKER = 'Smarter wallet detection  ·  Hardened security  ·  Clearer error messages  ·  New homepage  ·  ';
+
+function intro(t) { // 0–2.6
+  const fade = 1 - 0.75 * E.p(t, 1.3, 0.2);
+  return H.scene(t, 0, 2.6, `
+    <div class="abs display" style="left:64px;right:64px;top:190px;font-size:122px;line-height:.88;opacity:${fade}">
+      ${E.line(t, 0.1, '<span class="dim">While the</span>')}
+      ${E.line(t, 0.35, '<span class="dim">timeline talks,</span>')}
+    </div>
+    <div class="abs display lime" style="left:64px;top:470px;font-size:270px;line-height:.84;text-shadow:0 0 50px rgba(158,244,58,.35)">
+      ${H.punch(t, 1.3, 'we ship.', { from: 1.5 })}
+    </div>`);
+}
+
+function checklist(t) { // 2.6–7.8
+  const rows = [
+    ['Wallet scanner', 'Live', 3.0],
+    ['Solana + Ethereum', 'Live', 3.6],
+    ['Free · no wallet connect', 'Live', 4.2],
+    ['Vaults', 'Next', 4.8],
+  ];
+  return H.scene(t, 2.6, 7.8, `
+    <div class="abs mono lime" style="left:64px;top:160px;font-size:18px">${E.type('[ Shipped and running ]', E.p(t, 2.65, 0.4))}</div>
+    <div class="abs" style="left:64px;right:64px;top:220px;border-top:2px solid rgba(250,250,250,.12)">
+      ${rows.map(([txt, st, s]) => {
+        const live = st === 'Live';
+        const pulse = live ? 1 : 0.55 + 0.45 * Math.abs(Math.sin((t - s) * Math.PI * 2));
+        return `<div class="row" style="${E.rise(t, s, 0.4, 0)};transform:translateX(${(1 - E.outExpo(E.p(t, s, 0.45))) * 140}px)">
+          <span class="txt" style="${live ? '' : 'color:rgba(250,250,250,.7)'}">${txt}</span>
+          <span class="pill" style="${live ? 'background:var(--lime);color:var(--ink)' : `border:2px solid var(--lime);color:var(--lime);opacity:${pulse}`}">
+            ${live ? '● ' : '◌ '}${st}</span></div>`;
+      }).join('')}
+    </div>`);
+}
+
+function inPublic(t) { // 7.8–11
+  const x = -((t - 7.8) * 260) % 1400;
+  return H.scene(t, 7.8, 11.0, `
+    <div class="abs display" style="left:64px;right:64px;top:250px;font-size:132px;line-height:.88">
+      ${E.line(t, 7.85, 'Built in public.')}
+      ${E.line(t, 8.15, '<span class="lime">Shipped weekly.</span>')}
+    </div>
+    <div class="abs" style="left:0;right:0;top:640px;height:96px;border-top:2px solid var(--lime);border-bottom:2px solid var(--lime);overflow:hidden;background:rgba(158,244,58,.06);${E.rise(t, 8.6, 0.4, 0)}">
+      <div class="mono" style="position:absolute;top:30px;left:${x}px;white-space:nowrap;font-size:30px;letter-spacing:.1em;color:var(--fg)">${TICKER.repeat(4)}</div>
+    </div>
+    <div class="abs mono dim" style="left:64px;top:770px;font-size:18px;${E.rise(t, 9.0, 0.4, 8)}">This week's upgrades · every one of them real</div>`);
+}
+
+function nextRun(t) { // 11–14
+  return H.scene(t, 11.0, 14.0, `
+    ${H.chart(t, 11.0, 2.0, { seed: 19, alpha: 0.9, ease: E.outCubic, w: 7, fill: 0.25 })}
+    <div class="abs display" style="left:64px;right:64px;top:200px;font-size:200px;line-height:.84">
+      ${H.punch(t, 11.1, 'Built for')}
+      ${H.punch(t, 11.5, '<span class="lime">the next</span>')}
+      ${H.punch(t, 11.9, '<span class="lime">run.</span>')}
+    </div>`);
+}
+
+function outro(t) { // 14–18
+  if (t < 14.0) return '';
+  return `
+    <div class="abs" style="inset:0;filter:drop-shadow(0 0 46px rgba(158,244,58,${0.45 * (1 - E.p(t, 14.4, 1.2))}))">
+      ${E.logoReveal(t, 14.05, 0.5, 'left:420px;top:140px;height:210px')}
+    </div>
+    ${H.burst(t, 14.3, 540, 245, { n: 40 })}
+    <div class="abs display" style="left:0;right:0;top:400px;text-align:center;font-size:150px;line-height:.86">
+      ${E.line(t, 14.4, 'Be here for')}
+      ${E.line(t, 14.6, '<span class="lime">launch day.</span>')}
+    </div>
+    <div class="abs" style="left:0;right:0;top:700px;display:flex;justify-content:center;${E.rise(t, 15.1, 0.5, 18)}">
+      <div class="display" style="background:var(--lime);color:var(--ink);font-size:48px;padding:24px 32px 20px;letter-spacing:-.02em">Follow QSHIFT →</div>
+    </div>
+    <div class="abs mono" style="left:0;right:0;top:830px;text-align:center;font-size:24px;letter-spacing:.03em;text-transform:none;${E.rise(t, 15.4, 0.5, 10)}">${URL_TEXT}</div>`;
+}
+
+window.render = t => {
+  stage.innerHTML =
+    H.sparks(t, { n: 30, alpha: 0.6 }) +
+    E.chrome(t, D, { label: '[ Ship log ]', left: '<i class="dot" style="background:var(--lime)"></i>Scanner live on mainnet', right: 'Vaults: next' }) +
+    intro(t) + checklist(t) + inPublic(t) + nextRun(t) + outro(t) +
+    H.flash(t, [1.3, 11.1, 11.5, 11.9, 14.0], { max: 0.32 });
+};
+window.render(0);
+</script>
+</body>
+</html>
