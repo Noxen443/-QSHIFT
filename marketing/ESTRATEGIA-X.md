@@ -111,6 +111,7 @@ O calendário completo, com os textos prontos, está em [`POSTS-14-DIAS.md`](POS
 | `videos/out/qshift-01-one-key-teaser.mp4` | 27 s · teaser de marca · post fixado (dia 1) e reposts |
 | `videos/out/qshift-02-how-it-works.mp4` | 39 s · explicador em 4 passos (dia 5) |
 | `videos/out/qshift-03-qscore-live-demo.mp4` | 25 s · demonstração real do scanner no site ao vivo (dia 3) |
+| `videos/out/qshift-08-token-live.mp4` | 40 s · **lançamento do token**, para o dia em que o contrato for publicado (checklist e textos em `POSTS-TOKEN.md`) |
 | `videos/out/qshift-07-meet-quantum-shift.mp4` | 33 s · **vídeo de apresentação**, primeiro post e post fixado (textos em `POSTS-BULLISH.md`) |
 | `videos/out/qshift-04-ride-the-whole-run.mp4` | 18 s · série de alta: "Make the quantum shift." (dia 15, ou post fixado) |
 | `videos/out/qshift-05-trade-fast-hold-strong.mp4` | 17 s · série de alta: "Trade fast. Hold strong." (dia 17) |

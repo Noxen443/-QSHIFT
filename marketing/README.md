@@ -5,6 +5,7 @@
 | Estratégia (posicionamento, regras, cadência, bloqueios) | [`ESTRATEGIA-X.md`](ESTRATEGIA-X.md) |
 | 14 dias de posts prontos para copiar | [`POSTS-14-DIAS.md`](POSTS-14-DIAS.md) |
 | Série de alta (semana 3) | [`POSTS-BULLISH.md`](POSTS-BULLISH.md) |
+| Lançamento do token (checklist + posts) | [`POSTS-TOKEN.md`](POSTS-TOKEN.md) |
 | Vídeos finais (MP4 1080×1080, H.264) | `videos/out/` |
 | Imagens para posts, banner e avatar | `imagens/` |
 
@@ -15,6 +16,7 @@
 | `qshift-01-one-key-teaser.mp4` | 27,5 s | O problema → 3 regras da QSHIFT → 0 token para sair → chamada para o scanner |
 | `qshift-02-how-it-works.mp4` | 39 s | Os 4 passos: segredo local, endereço previsto, saque com 2 fatores, recuperação com timelock |
 | `qshift-03-qscore-live-demo.mp4` | 25 s | Scan real no site ao vivo do endereço de queima `0x…dEaD` (12.642 ETH, nota 0) |
+| `qshift-08-token-live.mp4` | 40 s | **Lançamento do token:** "QSHIFT is live." → as 5 funções do token → contrato oficial |
 | `qshift-07-meet-quantum-shift.mp4` | 33 s | **Apresentação (post fixado):** 3·2·1 → "Quantum Shift/" → 6 motivos → "This is the quantum shift." |
 | `qshift-04-ride-the-whole-run.mp4` | 18 s | Temporada de alta → 2 chaves, 1 saída, 0 tokens → "Make the quantum shift." → "Your exit is ready." |
 | `qshift-05-trade-fast-hold-strong.mp4` | 17 s | "Trade fast. Hold strong." Carteira quente para operar, cofre para guardar |

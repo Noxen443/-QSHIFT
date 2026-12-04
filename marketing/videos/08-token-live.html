@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QSHIFT — The token is live</title>
+<link rel="stylesheet" href="lib/brand.css" />
+<style>
+  :root { --lime: #9ef43a; }
+  .desc { font-family: RC; font-weight: 700; font-size: 44px; line-height: 1.05; text-transform: uppercase; letter-spacing: -.01em; color: rgba(250,250,250,.78); }
+  .node { position: absolute; border: 2.5px solid var(--lime); background: rgba(158,244,58,.07); padding: 18px 22px 16px; text-align: center; }
+  .node .k { font-family: JB; font-size: 15px; letter-spacing: .16em; text-transform: uppercase; color: rgba(250,250,250,.6); }
+  .node .t { font-family: RC; font-weight: 800; font-size: 46px; text-transform: uppercase; letter-spacing: -.03em; margin-top: 6px; }
+  .chk { display: flex; align-items: center; gap: 26px; margin-bottom: 26px; }
+  .chk .b { width: 64px; height: 64px; flex: none; background: var(--lime); display: grid; place-items: center; }
+  .chk .x { font-family: RC; font-weight: 800; font-size: 66px; text-transform: uppercase; letter-spacing: -.03em; }
+  .zrow { display: flex; justify-content: space-between; border-bottom: 2px solid rgba(250,250,250,.12); padding: 22px 0; font-family: JB; font-size: 28px; letter-spacing: .1em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="lib/engine.js"></script>
+<script src="lib/hype.js"></script>
+<script>
+// Token launch video. Fill CONTRACT with the official Elysium address on launch day and render again.
+const CONTRACT = '';
+const D = (window.DURATION = 40);
+const stage = document.getElementById('stage');
+const URL_TEXT = 'quantumshift.fast';
+const CHECK = '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#111607" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+
+// 0–3: deploy → IS LIVE
+function deploy(t) {
+  return H.scene(t, 0, 3.0, `
+    <div class="abs mono" style="left:64px;top:170px;font-size:30px;letter-spacing:.05em;text-transform:none;line-height:1.7">
+      <div style="color:rgba(250,250,250,.75)">$ ${E.type('deploy QSHIFT --network elysium', E.p(t, 0.1, 0.8))}${t < 1.0 ? E.caret(t) : ''}</div>
+      <div class="lime" style="opacity:${E.p(t, 1.0, 0.05)}">✓ contract confirmed on Elysium</div>
+    </div>
+    <div class="abs display" style="left:64px;right:64px;top:400px;font-size:220px;line-height:.86">
+      ${H.punch(t, 1.5, 'QSHIFT')}
+      ${H.punch(t, 2.0, '<span class="lime" style="text-shadow:0 0 60px rgba(158,244,58,.5)">is live.</span>', { from: 1.7 })}
+    </div>
+    ${H.burst(t, 2.05, 330, 700, { n: 56, seed: 4 })}`, { fi: 0 });
+}
+
+// 3–5.5: utility from day one
+function dayOne(t) {
+  return H.scene(t, 3.0, 5.5, `
+    <div class="abs display" style="right:20px;bottom:30px;font-size:430px;line-height:.8;color:transparent;-webkit-text-stroke:3px rgba(158,244,58,.2);transform:scale(${1 + 0.06 * E.p(t, 3.0, 2.5)});transform-origin:right bottom">Day 1</div>
+    <div class="abs display" style="left:64px;right:64px;top:220px;font-size:140px;line-height:.86">
+      ${H.punch(t, 3.0, 'Real utility.')}
+      ${H.punch(t, 3.5, '<span class="lime">From day one.</span>')}
+    </div>
+    <div class="abs desc" style="left:64px;right:64px;top:520px;${E.rise(t, 4.2, 0.4, 14)}">Not a roadmap. <span class="lime">It works right now.</span></div>`, { fi: 0 });
+}
+
+// 5.5–8.5: one token, two chains protected
+function network(t) {
+  const pulse = (x1, y1, x2, y2, s) => {
+    const q = ((t - s) / 0.9) % 1;
+    if (t < s) return '';
+    return `<circle cx="${(x1 + (x2 - x1) * q).toFixed(1)}" cy="${(y1 + (y2 - y1) * q).toFixed(1)}" r="9" fill="#9ef43a" style="filter:drop-shadow(0 0 12px #9ef43a)"/>`;
+  };
+  const draw = E.outCubic(E.p(t, 6.3, 0.5));
+  return H.scene(t, 5.5, 8.5, `
+    <div class="abs display" style="left:64px;right:64px;top:170px;font-size:120px;line-height:.88">
+      ${H.punch(t, 5.5, 'One token.')}
+      ${H.punch(t, 5.85, '<span class="lime">Two chains protected.</span>', { style: 'font-size:96px;margin-top:10px' })}
+    </div>
+    <svg class="abs" style="inset:0" viewBox="0 0 1080 1080">
+      <path d="M540 610 L290 800 M540 610 L790 800" stroke="#9ef43a" stroke-width="4" fill="none" stroke-dasharray="${(330 * draw).toFixed(0)} 400" style="filter:drop-shadow(0 0 10px rgba(158,244,58,.7))"/>
+      ${draw >= 1 ? pulse(540, 610, 290, 800, 6.8) + pulse(540, 610, 790, 800, 7.1) : ''}
+    </svg>
+    <div class="node" style="left:330px;width:420px;top:430px;${E.rise(t, 6.0, 0.4, 20)}"><div class="k">Hyperliquid ecosystem</div><div class="t">Elysium · <span class="lime">QSHIFT</span></div></div>
+    <div class="node" style="left:110px;width:360px;top:800px;${E.rise(t, 6.6, 0.4, 20)}"><div class="k">Vaults</div><div class="t">Solana</div></div>
+    <div class="node" style="left:610px;width:360px;top:800px;${E.rise(t, 6.8, 0.4, 20)}"><div class="k">Vaults</div><div class="t">Ethereum</div></div>`, { fi: 0 });
+}
+
+// 8.5–23.5: five steps, 3 s each
+const STEPS = [
+  ['Burn', '<span class="lime">1 QSHIFT.</span>', 'It leaves circulation for good. It never goes to us.', 'coin'],
+  ['Stamped with', '<span class="lime">your vault.</span>', 'The burn names your vault. Nobody can reuse it.', 'stamp'],
+  ['Monitoring:', '<span class="lime">on.</span>', 'Your vault is checked on-chain, around the clock.', 'pulse'],
+  ['Email', '<span class="lime">alerts.</span>', 'Anyone starts a recovery? You get an email.', 'mail'],
+  ['Q-Score:', '<span class="lime">100.</span>', 'Vault: 75. Monitoring on: 100.', 'score'],
+];
+function visual(kind, t, s) {
+  const lt = t - s;
+  if (kind === 'coin') {
+    const melt = E.p(t, s + 0.9, 1.2);
+    const r = E.rng(31);
+    let parts = '';
+    for (let i = 0; i < 46; i++) {
+      const x = 760 + (r() - 0.5) * 220, sp = 120 + r() * 360, sz = 3 + r() * 6, del = r() * 0.6, jit = (r() - 0.5) * 80;
+      const q = E.clamp((lt - 0.9 - del) / 1.3);
+      if (q > 0 && q < 1) parts += `<i class="abs" style="left:${(x + jit * q).toFixed(0)}px;top:${(700 - sp * q).toFixed(0)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;background:#9ef43a;opacity:${(1 - q).toFixed(2)}"></i>`;
+    }
+    return `<div class="abs" style="left:650px;top:590px;width:220px;height:220px;border-radius:50%;border:10px solid var(--lime);display:grid;place-items:center;opacity:${1 - melt};transform:scale(${0.6 + 0.4 * E.outExpo(E.p(t, s + 0.2, 0.4)) - 0.25 * melt});box-shadow:0 0 50px rgba(158,244,58,.5)">
+        <img src="assets/logo-qshift.png" style="height:120px"></div>${parts}
+      <div class="abs mono lime" style="left:640px;top:850px;font-size:20px;opacity:${E.p(t, s + 1.6, 0.3)}">→ gone forever</div>`;
+  }
+  if (kind === 'stamp') {
+    const st = E.outExpo(E.p(t, s + 1.0, 0.3));
+    return `<div class="abs mono" style="left:560px;top:580px;width:456px;border:2px solid rgba(250,250,250,.2);padding:24px;font-size:22px;letter-spacing:.06em;line-height:1.9;text-transform:none;${E.rise(t, s + 0.3, 0.4, 20)}">
+        <div class="dim">burn ( 1 QSHIFT )</div>
+        <div>vault: <span style="background:var(--lime);color:var(--ink);padding:2px 8px">YOUR VAULT</span></div>
+        <div class="dim">network: Elysium</div>
+      </div>
+      <div class="abs display" style="left:640px;top:780px;font-size:44px;color:var(--lime);border:4px solid var(--lime);padding:12px 18px 8px;transform:rotate(-8deg) scale(${2 - st});opacity:${st}">One vault only</div>`;
+  }
+  if (kind === 'pulse') {
+    const prog = E.p(t, s + 0.3, 2.2);
+    const pts = [];
+    for (let i = 0; i <= 60; i++) {
+      const x = 560 + i * 7.6, ph = (i % 15);
+      const y = 720 + (ph === 7 ? -110 : ph === 8 ? 70 : ph === 6 ? 25 : 0);
+      if (i / 60 <= prog) pts.push(`${i ? 'L' : 'M'}${x.toFixed(0)} ${y}`);
+    }
+    const rings = [0, 0.7, 1.4].map(o => { const q = ((lt + o) % 2.1) / 2.1; return `<circle cx="790" cy="720" r="${(30 + q * 220).toFixed(0)}" fill="none" stroke="#9ef43a" stroke-width="3" stroke-opacity="${(0.5 * (1 - q)).toFixed(2)}"/>`; }).join('');
+    return `<svg class="abs" style="inset:0" viewBox="0 0 1080 1080">${rings}<path d="${pts.join(' ')}" stroke="#9ef43a" stroke-width="6" fill="none" stroke-linejoin="round" style="filter:drop-shadow(0 0 12px rgba(158,244,58,.8))"/></svg>
+      <div class="abs display" style="left:860px;top:560px;font-size:60px;background:var(--lime);color:var(--ink);padding:10px 16px 6px;${E.rise(t, s + 0.6, 0.4, 10)}">24/7</div>`;
+  }
+  if (kind === 'mail') {
+    const inn = E.outExpo(E.p(t, s + 0.5, 0.45));
+    return `<div class="abs" style="left:540px;top:590px;width:476px;border:2.5px solid var(--lime);background:#101410;padding:26px 28px;transform:translateX(${(1 - inn) * 520}px);box-shadow:0 0 40px rgba(158,244,58,.25)">
+        <div class="mono lime" style="font-size:16px">● QSHIFT alert · email</div>
+        <div class="display" style="font-size:50px;margin-top:14px">Recovery requested</div>
+        <div class="mono dim" style="font-size:16px;margin-top:12px">on your vault</div>
+      </div>`;
+  }
+  if (kind === 'score') {
+    const v = lt < 0.9 ? 75 * E.outCubic(E.p(t, s + 0.2, 0.7)) : 75 + 25 * E.outCubic(E.p(t, s + 1.1, 0.6));
+    return `<div class="abs" style="left:560px;top:580px;width:456px">
+        <div class="display lime" style="font-size:210px;line-height:.8;text-shadow:0 0 40px rgba(158,244,58,.4)">${Math.round(v)}</div>
+        <div style="margin-top:26px;height:16px;background:rgba(250,250,250,.12)"><div style="height:100%;width:${v}%;background:var(--lime);box-shadow:0 0 20px rgba(158,244,58,.7)"></div></div>
+        <div class="mono dim" style="font-size:18px;margin-top:16px">${v < 76 ? 'Vault confirmed' : 'Monitoring on'}</div>
+      </div>`;
+  }
+  return '';
+}
+function steps(t) {
+  const s0 = 8.5, step = 3.0;
+  if (t < s0 || t >= s0 + step * STEPS.length) return '';
+  const i = Math.floor((t - s0) / step), s = s0 + i * step;
+  const [a, b, desc, kind] = STEPS[i];
+  return `<div class="abs" style="inset:0">
+    <div class="abs mono lime" style="left:64px;top:170px;font-size:20px">${E.type(`[ What the token does · 0${i + 1} / 05 ]`, E.p(t, s, 0.3))}</div>
+    <div class="abs display" style="left:64px;right:64px;top:240px;font-size:150px;line-height:.86">
+      ${H.punch(t, s, a, { from: 1.35, d: 0.3 })}
+      ${H.punch(t, s + 0.2, b, { from: 1.35, d: 0.3 })}
+    </div>
+    <div class="abs desc" style="left:64px;width:440px;top:600px;${E.rise(t, s + 0.4, 0.4, 14)}">${desc}</div>
+    ${visual(kind, t, s)}
+    <div class="abs" style="left:64px;top:940px;display:flex;gap:10px">
+      ${STEPS.map((_, k) => `<i style="display:block;width:56px;height:6px;background:${k <= i ? 'var(--lime)' : 'rgba(250,250,250,.15)'}"></i>`).join('')}
+    </div>
+  </div>`;
+}
+
+// 23.5–27: verified on-chain
+function verified(t) {
+  const rows = [['Official contract', 24.0], ['Exact amount', 24.4], ['Confirmed and final', 24.8], ['Signed by the vault owner', 25.2]];
+  return H.scene(t, 23.5, 27.0, `
+    <div class="abs display" style="left:64px;right:64px;top:170px;font-size:120px;line-height:.86">${H.punch(t, 23.5, 'Verified')}${H.punch(t, 23.7, '<span class="lime">on-chain.</span>')}</div>
+    <div class="abs" style="left:64px;right:64px;top:420px">
+      ${rows.map(([x, s]) => `<div class="chk" style="${E.rise(t, s, 0.35, 0)};transform:translateX(${(1 - E.outExpo(E.p(t, s, 0.4))) * -100}px)"><div class="b">${CHECK}</div><div class="x">${x}</div></div>`).join('')}
+    </div>
+    <div class="abs mono lime" style="left:64px;top:860px;font-size:22px">${E.type('Every verified burn is public on quantumshift.fast', E.p(t, 25.7, 0.6))}</div>`, { fi: 0 });
+}
+
+// 27–30.5: your exit never needs it
+function freeExit(t) {
+  const rows = [['Withdraw', 27.8], ['Recover', 28.1], ['Switch off monitoring', 28.4]];
+  return H.scene(t, 27.0, 30.5, `
+    <div class="abs display" style="left:64px;right:64px;top:170px;font-size:140px;line-height:.86">
+      ${H.punch(t, 27.0, 'Your exit')}
+      ${H.punch(t, 27.3, '<span class="lime">never needs it.</span>')}
+    </div>
+    <div class="abs" style="left:64px;right:64px;top:520px;border-top:2px solid rgba(250,250,250,.12)">
+      ${rows.map(([x, s]) => `<div class="zrow" style="${E.rise(t, s, 0.35, 12)}"><span>${x}</span><span class="lime">0 QSHIFT</span></div>`).join('')}
+    </div>
+    <div class="abs desc" style="left:64px;right:64px;top:820px;${E.rise(t, 29.0, 0.4, 12)}"><span class="lime">Utility,</span> not a toll.</div>`, { fi: 0 });
+}
+
+// 30.5–34: burn forever
+function forever(t) {
+  return H.scene(t, 30.5, 34.0, `
+    <div class="abs display" style="left:64px;right:64px;top:200px;font-size:130px;line-height:.88">
+      ${H.punch(t, 30.5, 'Every activation')}
+      ${H.punch(t, 30.9, 'burns <span class="lime">1 QSHIFT.</span>')}
+      ${H.punch(t, 31.4, '<span class="lime" style="font-size:230px;text-shadow:0 0 60px rgba(158,244,58,.5)">Forever.</span>', { from: 1.8 })}
+    </div>
+    ${H.burst(t, 31.45, 330, 640, { n: 50, seed: 12 })}
+    <div class="abs mono" style="left:64px;top:860px;font-size:22px;color:rgba(250,250,250,.75)">${E.type('One supply · one chain · no bridge', E.p(t, 32.0, 0.6))}</div>`, { fi: 0 });
+}
+
+// 34–40: end card
+function outro(t) {
+  if (t < 34.0) return '';
+  const ca = CONTRACT ? `${CONTRACT.slice(0, 10)}…${CONTRACT.slice(-8)}` : 'quantumshift.fast/app/token';
+  return `
+    <div class="abs" style="inset:0;filter:drop-shadow(0 0 46px rgba(158,244,58,${0.45 * (1 - E.p(t, 34.5, 1.4))}))">
+      ${E.logoReveal(t, 34.05, 0.5, 'left:426px;top:120px;height:200px')}
+    </div>
+    ${H.burst(t, 34.3, 540, 220, { n: 40, seed: 8 })}
+    <div class="abs display" style="left:0;right:0;top:360px;text-align:center;font-size:124px">${E.line(t, 34.4, 'QSHIFT is <span class="lime">live.</span>')}</div>
+    <div class="abs" style="left:170px;right:170px;top:510px;border:2.5px solid var(--lime);padding:20px 24px 18px;text-align:center;${E.rise(t, 34.9, 0.45, 14)}">
+      <div class="mono dim" style="font-size:16px">Official contract · Elysium</div>
+      <div class="mono" style="font-size:30px;letter-spacing:.04em;text-transform:none;margin-top:10px">${ca}</div>
+    </div>
+    <div class="abs" style="left:0;right:0;top:690px;display:flex;justify-content:center;${E.rise(t, 35.3, 0.5, 18)}">
+      <div class="display" style="background:var(--lime);color:var(--ink);font-size:52px;padding:24px 34px 20px;letter-spacing:-.02em;box-shadow:0 0 50px rgba(158,244,58,.35)">Activate your monitoring →</div>
+    </div>
+    <div class="abs mono" style="left:0;right:0;top:830px;text-align:center;font-size:28px;letter-spacing:.04em;text-transform:none;${E.rise(t, 35.6, 0.5, 10)}">${URL_TEXT}</div>
+    <div class="abs mono dimmer" style="left:0;right:0;top:885px;text-align:center;font-size:15px;${E.rise(t, 36.0, 0.5, 8)}">Verify the contract only on quantumshift.fast · we never DM</div>`;
+}
+
+function label(t) {
+  if (t < 3.0) return '[ Token launch ]';
+  if (t < 5.5) return '[ Day one ]';
+  if (t < 8.5) return '[ Network ]';
+  if (t < 23.5) return '[ What it does ]';
+  if (t < 27.0) return '[ Verified ]';
+  if (t < 30.5) return '[ Your exit ]';
+  if (t < 34.0) return '[ Burn ]';
+  return '[ Official ]';
+}
+
+window.render = t => {
+  stage.innerHTML =
+    (t >= 3.0 && t < 5.5 ? H.chart(t, 3.0, 2.4, { seed: 7, alpha: 0.35 }) : '') +
+    (t >= 30.5 && t < 34.0 ? H.chart(t, 30.5, 2.0, { seed: 23, alpha: 0.5, ease: E.outCubic, fill: 0.25 }) : '') +
+    H.sparks(t, { n: 34, alpha: 0.55, speed: t >= 30.5 && t < 34 ? 2.2 : 1 }) +
+    E.chrome(t, D, { label: label(t), left: '<i class="dot"></i>QSHIFT token: live on Elysium', right: 'Solana + Ethereum vaults' }) +
+    deploy(t) + dayOne(t) + network(t) + steps(t) + verified(t) + freeExit(t) + forever(t) + outro(t) +
+    H.flash(t, [1.0, 1.5, 3.0, 3.5, 5.5, 8.5, 11.5, 14.5, 17.5, 20.5, 23.5, 27.0, 27.3, 30.5, 30.9, 34.0], { max: 0.28 }) +
+    H.flash(t, [2.0, 31.4], { max: 0.85, dur: 0.22 });
+};
+window.render(0);
+</script>
+</body>
+</html>
