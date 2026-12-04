@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router";
 import { AppShell } from "@/components/AppShell";
 import Dashboard from "@/pages/Dashboard";
+import ExitGuide from "@/pages/ExitGuide";
 import Home from "@/pages/Home";
 import Monitoring from "@/pages/Monitoring";
 import NotFound from "@/pages/NotFound";
@@ -14,6 +15,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/exit" element={<ExitGuide />} />
       <Route path="/terms" element={<Terms />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/app" element={<AppShell />}>

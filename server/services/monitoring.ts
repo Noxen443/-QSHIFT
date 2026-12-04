@@ -95,7 +95,7 @@ function alertText(alert: typeof alerts.$inferSelect, appUrl: string | null) {
     `${CHAIN_LABEL[alert.chain]} vault ${alert.vaultAddress}`,
     alert.message,
     alert.title === ALERTS.recovery.title
-      ? "If you did not request it, withdraw now with your owner wallet and recovery secret, before the delay ends."
+      ? "The funds can only be paid to the fixed recovery destination chosen at creation. If you did not request this, your recovery secret may be exposed: make sure you still control that destination."
       : null,
     appUrl ? `${appUrl}/app/monitoring` : null,
     "QSHIFT will never ask for your recovery secret or seed phrase.",

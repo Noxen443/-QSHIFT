@@ -65,13 +65,14 @@ const sections: LegalSection[] = [
         </ul>
         <p>The vault rules are enforced by the smart contract or program, not by QSHIFT:</p>
         <ul>
+          <li><strong>Every payout goes to the fixed recovery destination</strong> you set at creation. Neither QSHIFT nor anyone else can send the vault&apos;s assets anywhere else.</li>
           <li><strong>Immediate withdrawal</strong> requires both the owner wallet and the recovery secret.</li>
           <li>
-            <strong>Timed recovery</strong> can be requested by anyone who has the recovery secret. After the recovery delay you chose at creation, it can only pay out to the fixed recovery destination you set at creation.
+            <strong>Timed recovery</strong> can be requested by anyone who has the recovery secret and completed after the recovery delay you chose at creation.
           </li>
         </ul>
         <p>
-          <strong>If the recovery secret is lost, the assets in the vault may stay locked forever.</strong> QSHIFT cannot recover them, reset the secret or override the vault rules. If someone else obtains your recovery secret, they can request timed recovery; if they obtain both your owner wallet and your recovery secret, they can withdraw immediately.
+          <strong>If the recovery secret is lost, the assets in the vault may stay locked forever.</strong> QSHIFT cannot recover them, reset the secret or override the vault rules. If someone else obtains your recovery secret, they can start a timed recovery, and with your owner wallet as well they can close the vault immediately; in both cases the assets still go only to the fixed recovery destination. If you lose control of that destination address, assets paid to it may be lost.
         </p>
         <p>
           <strong>Blockchain transactions are irreversible.</strong> QSHIFT cannot cancel, reverse or refund a transaction once it has been signed and sent.
