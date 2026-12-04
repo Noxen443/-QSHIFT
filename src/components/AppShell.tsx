@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { Activity, Coins, LayoutDashboard, Menu, Radar, ShieldCheck, Vault } from "lucide-react";
+import { LegalLinks } from "./LegalLinks";
 import { Logo } from "./Logo";
 import { WalletButton } from "./WalletButton";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,10 @@ const navigation = [
   { to: "/app/monitoring", label: "Monitoring", icon: Activity },
   { to: "/app/token", label: "Token utility", icon: Coins },
 ];
+
+function BetaBadge() {
+  return <span className="border border-primary/40 bg-primary/5 px-1.5 py-0.5 font-mono text-[9px] uppercase leading-none tracking-[0.16em] text-primary">Beta</span>;
+}
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   return (
@@ -59,7 +64,7 @@ export function AppShell() {
 
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-white/10 bg-[#070a0d] lg:flex">
         <div className="flex h-20 items-center border-b border-white/10 px-6"><Logo /></div>
-        <div className="px-5 pb-5 pt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Protection console</div>
+        <div className="flex items-center justify-between px-5 pb-5 pt-6 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Protection console <BetaBadge /></div>
         <Navigation />
         <div className="mt-auto border-t border-white/10 p-5">
           <div className="flex items-center gap-2 text-xs text-muted-foreground"><Radar className="size-4 text-primary" /> Mainnet readers online</div>
@@ -67,9 +72,15 @@ export function AppShell() {
         </div>
       </aside>
 
-      <main className="min-h-dvh lg:pl-64">
+      <main className="flex min-h-dvh flex-col lg:pl-64">
         <div className="hidden h-20 items-center justify-end border-b border-white/10 px-8 lg:flex"><WalletButton /></div>
-        <div className="mx-auto w-full max-w-[1440px] p-4 pb-16 md:p-8 lg:p-10"><Outlet /></div>
+        <div className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-16 md:p-8 lg:p-10"><Outlet /></div>
+        <footer className="border-t border-white/10">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-1 px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-8 lg:px-10">
+            <p className="flex min-h-11 items-center gap-2"><BetaBadge /> Contracts not audited · use small amounts</p>
+            <LegalLinks linkClassName="min-h-11" />
+          </div>
+        </footer>
       </main>
     </div>
   );

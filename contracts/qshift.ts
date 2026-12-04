@@ -33,6 +33,10 @@ export type DeploymentStatus = {
   solanaProgramId: string | null;
   // The QSHIFT ERC-20 contract on Elysium (see contracts/elysium.ts).
   qshiftTokenAddress: string | null;
+  // Scheduled server-side checks (/api/cron/monitor) are set up: CRON_SECRET.
+  serverMonitoring: boolean;
+  // Alerts can be pushed to Telegram: TELEGRAM_BOT_TOKEN.
+  telegramAlerts: boolean;
 };
 
 export const QSHIFT_TOTAL_SUPPLY = "1000000000";

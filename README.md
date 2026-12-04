@@ -61,6 +61,28 @@ See `.env.example` for the full list. In short:
   shows every dependent feature as **pending** and never requests a signature.
 - `ETHEREUM_RPC_URL`, `SOLANA_RPC_URL`, `VITE_SOLANA_RPC_URL` and `ELYSIUM_RPC_URL` override
   the public RPC endpoints. Recommended for production to avoid public rate limits.
+- `CRON_SECRET` turns on scheduled monitoring and `TELEGRAM_BOT_TOKEN` turns on Telegram
+  alerts (see below).
+
+## Scheduled monitoring and Telegram alerts
+
+`GET /api/cron/monitor` with `Authorization: Bearer <CRON_SECRET>` reads every vault with
+monitoring enabled on-chain, records status changes once (a confirmed recovery request is a
+critical alert, a closed vault a warning), pushes new alerts to linked Telegram chats and
+deletes stale challenges. Call it every 5 minutes from an external scheduler such as
+cron-job.org (Vercel Hobby crons run at most once a day; `vercel.json` adds a daily run as
+a fallback, and Vercel sends the same header itself when `CRON_SECRET` is set).
+
+With `TELEGRAM_BOT_TOKEN` set (a bot made with @BotFather), the Monitoring page offers
+"Connect Telegram": the owner wallet signs a challenge, the server returns a one-time
+`t.me/<bot>?start=<code>` link valid for 15 minutes, and the chat that presses Start
+receives that wallet's alerts. `/stop` in Telegram unlinks. The bot's webhook
+(`/api/telegram/webhook`) is registered automatically and checked with a secret derived
+from the token. Run `npm run db:migrate` after upgrading: migration `0001` adds the
+`telegram_links` table and `alerts.notified_at`.
+
+`tests/monitoring-telegram.integration.test.ts` exercises all of this against a real
+database when `QSHIFT_TEST_DATABASE_URL` points at a migrated, disposable MySQL database.
 
 ## Deploying
 

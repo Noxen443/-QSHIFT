@@ -62,10 +62,34 @@ export const alerts = mysqlTable(
     title: varchar("title", { length: 160 }).notNull(),
     message: varchar("message", { length: 500 }).notNull(),
     readAt: timestamp("read_at"),
+    // Set once the scheduled check has handled the alert for Telegram (sent,
+    // or nobody to send it to), so each alert is pushed at most once.
+    notifiedAt: timestamp("notified_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (table) => ({
     ownerIdx: index("alert_owner_idx").on(table.ownerAddress),
+  }),
+);
+
+// A wallet's Telegram alert destination. A row starts as a one-time link code,
+// created after the wallet signs a challenge; it becomes a link when that code
+// reaches the bot from a Telegram chat (/start <code>). One chat per wallet.
+export const telegramLinks = mysqlTable(
+  "telegram_links",
+  {
+    id: serial("id").primaryKey(),
+    chain: mysqlEnum("chain", ["solana", "ethereum"]).notNull(),
+    ownerAddress: varchar("owner_address", { length: 128 }).notNull(),
+    linkCode: varchar("link_code", { length: 64 }).notNull(),
+    codeExpiresAt: timestamp("code_expires_at").notNull(),
+    chatId: varchar("chat_id", { length: 32 }),
+    linkedAt: timestamp("linked_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    linkCodeUnique: uniqueIndex("telegram_link_code_unique").on(table.linkCode),
+    ownerIdx: index("telegram_owner_idx").on(table.chain, table.ownerAddress),
   }),
 );
 

@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { Link } from "react-router";
+import { LegalLinks } from "@/components/LegalLinks";
 import { Logo } from "@/components/Logo";
 import { SystemArchitecture } from "@/components/SystemArchitecture";
 import { WalletButton } from "@/components/WalletButton";
@@ -786,6 +787,12 @@ export default function Home() {
           >
             Open console <ArrowRight className="size-4" />
           </Link>
+        </div>
+        <div className="home-container border-t border-white/5 py-2">
+          <LegalLinks
+            className="text-xs text-white/40"
+            linkClassName="min-h-11"
+          />
         </div>
       </footer>
     </div>

@@ -3,6 +3,7 @@ import { Activity, AlertTriangle, Bell, CheckCircle2, Clock3, RefreshCw, ShieldC
 import { toast } from "sonner";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
+import { TelegramAlerts } from "@/components/TelegramAlerts";
 import { WalletButton } from "@/components/WalletButton";
 import { Button } from "@/components/ui/button";
 import { formatDate, shortAddress } from "@/lib/format";
@@ -202,7 +203,9 @@ export default function Monitoring() {
       <PageHeader
         eyebrow="In-app monitoring"
         title="Watch the recovery path"
-        description="Checks run when you request them and every 60 seconds while this page is open. This is not a continuously running third-party watchtower."
+        description={status.data?.serverMonitoring
+          ? "The QSHIFT server checks monitored vaults on-chain every few minutes, and this page checks again every 60 seconds while it is open. Alerts are best effort and can be delayed."
+          : "Checks run when you request them and every 60 seconds while this page is open. This is not a continuously running third-party watchtower."}
         action={<Button onClick={() => void runChecks()} disabled={syncMonitored.isPending || monitoredCount === 0} variant="outline" className="min-h-12 border-white/15"><RefreshCw className={syncMonitored.isPending ? "size-4 animate-spin" : "size-4"} /> Check now</Button>}
       />
 
@@ -222,7 +225,7 @@ export default function Monitoring() {
             <article key={vault.vaultAddress} className="flex flex-col gap-5 border-b border-white/10 py-5 md:flex-row md:items-center md:justify-between">
               <div className="min-w-0">
                 <div className="flex items-center gap-2"><span className={`size-2 rounded-full ${vault.monitoringEnabled ? "bg-primary" : "bg-muted-foreground"}`} /><h3 className="font-mono text-sm">{shortAddress(vault.vaultAddress)}</h3><span className="text-xs capitalize text-muted-foreground">· {vault.status}</span></div>
-                <p className="mt-2 text-sm text-muted-foreground">{vault.monitoringEnabled ? "On-chain state checks enabled while this page is open." : "No automatic checks scheduled for this vault."}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{vault.monitoringEnabled ? (status.data?.serverMonitoring ? "On-chain state checked every few minutes by the QSHIFT server." : "On-chain state checks enabled while this page is open.") : "No automatic checks scheduled for this vault."}</p>
                 {!vault.monitoringEnabled && <p className="mt-2 font-mono text-xs text-primary">{creditLabel(vault.vaultAddress)}</p>}
                 {wallet.chain === "solana" && !vault.monitoringEnabled && <p className="mt-1 text-xs text-muted-foreground">The burn is sent from an EVM wallet such as MetaMask, which needs QSHIFT and a little HYPE on Elysium. Phantom then signs as the vault owner.</p>}
                 {!vault.monitoringEnabled && status.data?.qshiftToken && (
@@ -257,12 +260,14 @@ export default function Monitoring() {
         </div>
       </section>
 
+      <TelegramAlerts />
+
       <section className="mt-12" aria-labelledby="alerts-heading">
         <div className="mb-5 flex items-center gap-3"><AlertTriangle className="size-5 text-primary" /><h2 id="alerts-heading" className="font-display text-xl">Recovery alerts</h2></div>
-        {alerts.data?.length === 0 && <div className="border border-white/10 p-6 text-sm text-muted-foreground">No alerts recorded. A critical alert is created only when a recovery request is confirmed on-chain.</div>}
+        {alerts.data?.length === 0 && <div className="border border-white/10 p-6 text-sm text-muted-foreground">No alerts recorded. An alert is created when a recovery request is confirmed on-chain or a vault is closed.</div>}
         <div className="grid gap-3">
           {alerts.data?.map((alert) => (
-            <article key={alert.id} className="border-l-2 border-l-destructive bg-white/[0.02] p-5">
+            <article key={alert.id} className={`border-l-2 bg-white/[0.02] p-5 ${alert.severity === "critical" ? "border-l-destructive" : "border-l-amber-400"}`}>
               <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-medium">{alert.title}</h3><time className="font-mono text-xs text-muted-foreground">{formatDate(alert.createdAt)}</time></div>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{alert.message}</p>
               <div className="mt-3 flex items-center gap-2 font-mono text-xs text-muted-foreground"><CheckCircle2 className="size-3.5" />{shortAddress(alert.vaultAddress)}</div>

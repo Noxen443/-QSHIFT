@@ -7,7 +7,7 @@ import { getDb } from "./queries/connection.js";
 import { challengeMessage, newNonce, verifyWalletSignature } from "./services/auth.js";
 import { deploymentStatus } from "./services/config.js";
 import { readEthereumWallet, readSolanaWallet, validAddress } from "./services/rpc.js";
-import { readVaultStatus } from "./services/sync.js";
+import { synchronizeVault } from "./services/monitoring.js";
 import { BurnNotFoundError, BurnRejectedError } from "../contracts/elysium.js";
 import { readQshiftToken, verifyQshiftBurn } from "./services/token.js";
 import { verifyEthereumVault, verifySolanaVault } from "./services/verify.js";
@@ -34,23 +34,6 @@ async function checkBurn(txHash: string, vault: typeof vaults.$inferSelect) {
     if (error instanceof BurnRejectedError) throw new TRPCError({ code: "UNPROCESSABLE_CONTENT", message: error.message, cause: error });
     throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Elysium could not be reached to verify the burn. Try again shortly.", cause: error });
   }
-}
-
-async function synchronizeVault(vault: typeof vaults.$inferSelect) {
-  const state = await readVaultStatus(vault.chain, vault.vaultAddress);
-  const status = state.closed ? ("closed" as const) : state.recoveryRequestedAt ? ("recovery" as const) : ("active" as const);
-  await getDb().update(vaults).set({ status }).where(eq(vaults.id, vault.id));
-  if (status === "recovery" && vault.status !== "recovery") {
-    await getDb().insert(alerts).values({
-      chain: vault.chain,
-      ownerAddress: vault.ownerAddress,
-      vaultAddress: vault.vaultAddress,
-      severity: "critical",
-      title: "Recovery requested",
-      message: "A timed recovery was confirmed on-chain. Verify the fixed destination and review the transaction before the delay elapses.",
-    });
-  }
-  return { vaultAddress: vault.vaultAddress, status, recoveryRequestedAt: state.recoveryRequestedAt };
 }
 
 export const qshiftRouter = createRouter({
@@ -147,7 +130,18 @@ export const qshiftRouter = createRouter({
       if (!validAddress(input.chain, input.address)) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid owner address" });
       }
-      return getDb().select().from(alerts)
+      // Explicit columns: notified_at is server bookkeeping, not for the page.
+      return getDb().select({
+        id: alerts.id,
+        chain: alerts.chain,
+        ownerAddress: alerts.ownerAddress,
+        vaultAddress: alerts.vaultAddress,
+        severity: alerts.severity,
+        title: alerts.title,
+        message: alerts.message,
+        readAt: alerts.readAt,
+        createdAt: alerts.createdAt,
+      }).from(alerts)
         .where(and(eq(alerts.chain, input.chain), eq(alerts.ownerAddress, input.address)))
         .orderBy(desc(alerts.createdAt)).limit(100);
     }),

@@ -3,6 +3,8 @@ import { bodyLimit } from "hono/body-limit";
 import type { HttpBindings } from "@hono/node-server";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { appRouter } from "./router.js";
+import { automation } from "./automation.js";
+import { rateLimit } from "./lib/ratelimit.js";
 import { createContext } from "./context.js";
 import { env } from "./lib/env.js";
 import { log } from "./lib/logger.js";
@@ -56,6 +58,9 @@ app.use("*", async (c, next) => {
 // rebuild throw `TypeError: Cannot read private member #state ...`, so every
 // bodyless request (DELETE/PATCH on the app's own REST routes) 500s at dispatch.
 // /api/log keeps its own 64KB caps in lib/clientlog.ts, so it needs no middleware.
+// 120 API requests per minute per IP and instance: far above what the app's
+// own pages send (a page load is a handful of batched calls, then one a minute).
+app.use("/api/trpc/*", rateLimit({ limit: 120, windowMs: 60_000 }));
 app.use("/api/trpc/*", bodyLimit({ maxSize: 50 * 1024 * 1024 }));
 app.use("/api/trpc/*", async (c) => {
   return fetchRequestHandler({
@@ -74,6 +79,8 @@ app.post(
   bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.body(null, 413) }),
   handleClientLog,
 );
+// Scheduler and Telegram webhook routes (see automation.ts).
+app.route("/", automation);
 app.all("/api/*", (c) => c.json({ error: "Not Found" }, 404));
 
 // Unhandled request errors must reach /tmp/kimi-logs/app.log, not just stdout:
