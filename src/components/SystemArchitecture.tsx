@@ -108,15 +108,15 @@ const steps: ArchitectureStep[] = [
     nav: "Token utility",
     eyebrow: "06 / QSHIFT UTILITY",
     title: "The token activates a service. It never buys back access to your assets.",
-    body: "On Solana, monitoring activation uses a confirmed burn of 1 QSHIFT from the vault owner. The owner also signs a single-use authorization challenge. The verified burn becomes one credit and is marked consumed when activation completes.",
+    body: "For a vault on Ethereum or Solana, monitoring activation uses a confirmed burn of 1 QSHIFT on Elysium that names the vault. The owner also signs a single-use authorization challenge. The verified burn becomes one credit and is marked consumed when activation completes.",
     icon: Flame,
     details: [
-      { label: "BURN", text: "The wallet uses the SPL Token program. The backend checks confirmation, owner signature, official mint and exactly one eligible burn of at least 1 QSHIFT." },
+      { label: "BURN", text: "An EVM wallet burns the ERC-20 on Elysium with the vault's address written into the transaction. The backend checks the official token contract, the confirmed receipt, the vault tag and a burn of at least 1 QSHIFT." },
       { label: "CONSUME", text: "A single-use, five-minute signature challenge and the burn credit are consumed together so the same authorization cannot activate twice." },
-      { label: "HARD LIMIT", text: "Withdrawal, recovery and disabling monitoring require zero QSHIFT. There is one canonical Solana supply and no proprietary token bridge." },
+      { label: "HARD LIMIT", text: "Withdrawal, recovery and disabling monitoring require zero QSHIFT. There is one canonical supply, on Elysium, and no proprietary token bridge." },
     ],
     readout: "1 QSHIFT BURN → 1 VERIFIED CREDIT → 1 ACTIVATION",
-    tags: ["SPL BURN", "SINGLE-USE CREDIT", "EXIT STAYS FREE"],
+    tags: ["ELYSIUM BURN", "SINGLE-USE CREDIT", "EXIT STAYS FREE"],
   },
   {
     id: "monitoring",
@@ -267,14 +267,14 @@ function DiagramScene({ step }: { step: number }) {
       </>;
     case 5:
       return <>
-        <Node x={20} y={60} w={170} title="1 QSHIFT" subtitle="Canonical Solana mint" tone="accent" />
+        <Node x={20} y={60} w={170} title="1 QSHIFT" subtitle="ERC-20 on Elysium" tone="accent" />
         <Node x={20} y={250} w={170} title="OWNER CHALLENGE" subtitle="Single use · 5 minutes" />
         <Flow d="M190 94H235V175H265" end={[265, 175]} tone="accent" />
         <Flow d="M190 284H235V215H265" end={[265, 215]} />
-        <Node x={265} y={145} w={190} h={90} title="VERIFY BURN" subtitle="Confirmed SPL transaction" tone="accent" />
+        <Node x={265} y={145} w={190} h={90} title="VERIFY BURN" subtitle="Confirmed Elysium receipt" tone="accent" />
         <Flow d="M455 190H505" end={[505, 190]} tone="accent" />
         <Node x={505} y={145} w={175} h={90} title="1 CREDIT" subtitle="Consumed on activation" tone="accent" />
-        <Note x={265} y={290}>OWNER ✓  MINT ✓  AMOUNT ✓</Note>
+        <Note x={265} y={290}>TOKEN ✓  VAULT TAG ✓  AMOUNT ✓</Note>
         <Note x={265} y={318}>CONFIRMATION ✓  SINGLE USE ✓</Note>
         <Note x={265} y={382} tone="accent">WITHDRAW / RECOVER / DISABLE: 0 QSHIFT</Note>
       </>;

@@ -60,23 +60,24 @@ export default function Monitoring() {
     if (!wallet.chain || !wallet.address) return;
     setPendingVault(vaultAddress);
     try {
-      if (wallet.chain === "solana" && nextEnabled && !status.data?.qshiftMint) {
-        throw new Error("The official QSHIFT mint is not configured yet");
-      }
       const input = { chain: wallet.chain, address: wallet.address, vaultAddress, enabled: nextEnabled };
-      const challenge = await requestChallenge.mutateAsync(input);
-      const signature = await wallet.signMessage(challenge.message);
       let burnTxHash: string | undefined;
-      if (wallet.chain === "solana" && nextEnabled) {
-        if (!status.data?.qshiftMint) throw new Error("The official QSHIFT mint is not configured yet");
+      if (nextEnabled) {
+        // Burn first, sign second: the burn waits for Elysium to mine it, and
+        // the owner's signature must reach the server within five minutes.
+        const token = status.data?.qshiftTokenAddress;
+        if (!token) throw new Error("The official QSHIFT token is not configured yet");
         const existingCredit = credits.data?.find((event) => event.vaultAddress === vaultAddress && event.status === "burned");
         burnTxHash = existingCredit?.paymentTxHash ?? burnCache[vaultAddress];
         if (!burnTxHash) {
-          burnTxHash = await burnQshiftForMonitoring({ owner: wallet.address, mint: status.data.qshiftMint });
+          burnTxHash = await burnQshiftForMonitoring({ token, vaultChain: wallet.chain, vaultAddress });
           setBurnCache((current) => ({ ...current, [vaultAddress]: burnTxHash! }));
         }
-        await recordBurn.mutateAsync({ chain: "solana", address: wallet.address, vaultAddress, txHash: burnTxHash });
+        await recordBurn.mutateAsync({ chain: wallet.chain, address: wallet.address, vaultAddress, txHash: burnTxHash });
+        await credits.refetch();
       }
+      const challenge = await requestChallenge.mutateAsync(input);
+      const signature = await wallet.signMessage(challenge.message);
       await setMonitoring.mutateAsync({ ...input, nonce: challenge.nonce, signature, burnTxHash });
       setBurnCache((current) => {
         const next = { ...current };
@@ -93,7 +94,7 @@ export default function Monitoring() {
   }
 
   if (!enabled) {
-    return <><PageHeader eyebrow="Monitoring" title="Watch the recovery path" description="Authorize monitoring with a message signature. No password, token approval or asset movement is required." /><EmptyState icon={Wallet} title="Connect your wallet" description="Only the wallet that owns a confirmed vault can enable or disable its monitoring." action={<WalletButton />} /></>;
+    return <><PageHeader eyebrow="Monitoring" title="Watch the recovery path" description="Monitoring is activated by burning 1 QSHIFT on Elysium and confirmed with the vault owner's signature. Emergency access never requires QSHIFT." /><EmptyState icon={Wallet} title="Connect your wallet" description="Only the wallet that owns a confirmed vault can enable or disable its monitoring." action={<WalletButton />} /></>;
   }
 
   const activeVaults = vaults.data?.filter((vault) => vault.status !== "closed") ?? [];
@@ -125,17 +126,18 @@ export default function Monitoring() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2"><span className={`size-2 rounded-full ${vault.monitoringEnabled ? "bg-primary" : "bg-muted-foreground"}`} /><h3 className="font-mono text-sm">{shortAddress(vault.vaultAddress)}</h3><span className="text-xs capitalize text-muted-foreground">· {vault.status}</span></div>
                 <p className="mt-2 text-sm text-muted-foreground">{vault.monitoringEnabled ? "On-chain state checks enabled while this page is open." : "No automatic checks scheduled for this vault."}</p>
-                {wallet.chain === "solana" && !vault.monitoringEnabled && <p className="mt-2 font-mono text-xs text-primary">{credits.data?.some((event) => event.vaultAddress === vault.vaultAddress && event.status === "burned") || burnCache[vault.vaultAddress] ? "Verified burn credit ready to use" : "Activation burns 1 QSHIFT · emergencies remain free"}</p>}
+                {!vault.monitoringEnabled && <p className="mt-2 font-mono text-xs text-primary">{credits.data?.some((event) => event.vaultAddress === vault.vaultAddress && event.status === "burned") || burnCache[vault.vaultAddress] ? "Verified burn credit ready to use" : "Activation burns 1 QSHIFT on Elysium · emergencies remain free"}</p>}
+                {wallet.chain === "solana" && !vault.monitoringEnabled && <p className="mt-1 text-xs text-muted-foreground">The burn is sent from an EVM wallet such as MetaMask, which needs QSHIFT and a little HYPE on Elysium. Phantom then signs as the vault owner.</p>}
               </div>
               <Button
                 variant={vault.monitoringEnabled ? "outline" : "default"}
                 className={vault.monitoringEnabled ? "min-h-11 shrink-0 border-white/15" : "min-h-11 shrink-0 bg-primary text-[#04110d]"}
-                disabled={pendingVault === vault.vaultAddress || (wallet.chain === "solana" && !vault.monitoringEnabled && !status.data?.qshiftToken)}
-                title={wallet.chain === "solana" && !vault.monitoringEnabled && !status.data?.qshiftToken ? "Configure the official QSHIFT mint before activation" : undefined}
+                disabled={pendingVault === vault.vaultAddress || (!vault.monitoringEnabled && !status.data?.qshiftToken)}
+                title={!vault.monitoringEnabled && !status.data?.qshiftToken ? "Monitoring activation opens when the official QSHIFT token is configured" : undefined}
                 onClick={() => void toggleMonitoring(vault.vaultAddress, !vault.monitoringEnabled)}
               >
                 {pendingVault === vault.vaultAddress ? <RefreshCw className="size-4 animate-spin" /> : <Activity className="size-4" />}
-                {vault.monitoringEnabled ? "Disable monitoring" : wallet.chain === "solana" ? "Sign, burn & enable" : "Sign & enable"}
+                {vault.monitoringEnabled ? "Disable monitoring" : "Burn 1 QSHIFT & enable"}
               </Button>
             </article>
           ))}

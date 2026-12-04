@@ -15,12 +15,8 @@ import {
 } from "viem";
 import { mainnet } from "viem/chains";
 import { VAULT_ABI, VAULT_FACTORY_ABI, type DeploymentStatus, type SupportedChain } from "@contracts/qshift";
+import { ensureEthereumMainnet, ethereumProvider, toHexChainId, ETHEREUM_MAINNET } from "./evmChain";
 import { buildCommitment, randomBytes32, type RecoveryMaterial } from "./recovery";
-
-function ethereumProvider() {
-  if (!window.ethereum) throw new Error("Ethereum wallet is unavailable");
-  return window.ethereum;
-}
 
 function solanaProvider() {
   const provider = window.phantom?.solana ?? window.solana;
@@ -40,7 +36,9 @@ export async function prepareVault(input: {
   let vaultAddress: string;
   if (input.chain === "ethereum") {
     if (!input.config.ethereumFactoryAddress) throw new Error("Ethereum factory address is not configured");
-    const client = createPublicClient({ chain: mainnet, transport: custom(ethereumProvider()) });
+    const provider = ethereumProvider();
+    await ensureEthereumMainnet(provider);
+    const client = createPublicClient({ chain: mainnet, transport: custom(provider) });
     vaultAddress = await client.readContract({
       address: input.config.ethereumFactoryAddress as `0x${string}`,
       abi: VAULT_FACTORY_ABI,
@@ -86,6 +84,7 @@ export async function createEthereumVault(input: {
   factoryAddress: string;
 }) {
   const provider = ethereumProvider();
+  await ensureEthereumMainnet(provider);
   const data = encodeFunctionData({
     abi: VAULT_FACTORY_ABI,
     functionName: "createVault",
@@ -102,6 +101,9 @@ export async function createEthereumVault(input: {
       from: input.owner,
       to: input.factoryAddress,
       data,
+      // The wallet refuses the transaction if it moved to another network
+      // after the check above.
+      chainId: toHexChainId(ETHEREUM_MAINNET.chainId),
       value: numberToHex(parseEther(input.amount || "0")),
     }],
   })) as `0x${string}`;
@@ -180,12 +182,13 @@ async function sendEthereumVaultAction(input: {
   tokens?: `0x${string}`[];
 }) {
   const provider = ethereumProvider();
+  await ensureEthereumMainnet(provider);
   const data = input.functionName === "requestRecovery"
     ? encodeFunctionData({ abi: VAULT_ABI, functionName: "requestRecovery", args: [input.secret] })
     : encodeFunctionData({ abi: VAULT_ABI, functionName: input.functionName, args: [input.secret, input.tokens ?? []] });
   const hash = (await provider.request({
     method: "eth_sendTransaction",
-    params: [{ from: input.owner, to: input.vaultAddress, data }],
+    params: [{ from: input.owner, to: input.vaultAddress, data, chainId: toHexChainId(ETHEREUM_MAINNET.chainId) }],
   })) as `0x${string}`;
   const client = createPublicClient({ chain: mainnet, transport: custom(provider) });
   const receipt = await client.waitForTransactionReceipt({ hash });

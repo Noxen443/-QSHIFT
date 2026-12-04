@@ -31,7 +31,8 @@ export type DeploymentStatus = {
   qshiftToken: boolean;
   ethereumFactoryAddress: string | null;
   solanaProgramId: string | null;
-  qshiftMint: string | null;
+  // The QSHIFT ERC-20 contract on Elysium (see contracts/elysium.ts).
+  qshiftTokenAddress: string | null;
 };
 
 export const QSHIFT_TOTAL_SUPPLY = "1000000000";

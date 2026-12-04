@@ -8,11 +8,15 @@ import { challengeMessage, newNonce, verifyWalletSignature } from "./services/au
 import { deploymentStatus } from "./services/config.js";
 import { readEthereumWallet, readSolanaWallet, validAddress } from "./services/rpc.js";
 import { readVaultStatus } from "./services/sync.js";
-import { readQshiftMint, verifyQshiftBurn } from "./services/token.js";
+import { BurnRejectedError } from "../contracts/elysium.js";
+import { readQshiftToken, verifyQshiftBurn } from "./services/token.js";
 import { verifyEthereumVault, verifySolanaVault } from "./services/verify.js";
 
 const chainSchema = z.enum(["solana", "ethereum"]);
 const hashSchema = z.string().regex(/^0x[a-fA-F0-9]{64}$/);
+// Elysium transaction hashes are stored lowercase so the unique index on
+// service_events.payment_tx_hash also catches a resubmission in other casing.
+const burnTxHashSchema = z.string().trim().regex(/^0x[a-fA-F0-9]{64}$/).transform((value) => value.toLowerCase());
 const ownerInput = z.object({ chain: chainSchema, address: z.string().trim().min(32).max(128) });
 const monitoringInput = ownerInput.extend({
   vaultAddress: z.string().trim().min(32).max(128),
@@ -39,7 +43,7 @@ async function synchronizeVault(vault: typeof vaults.$inferSelect) {
 export const qshiftRouter = createRouter({
   deploymentStatus: publicQuery.query(() => deploymentStatus()),
 
-  tokenInfo: publicQuery.query(() => readQshiftMint()),
+  tokenInfo: publicQuery.query(() => readQshiftToken()),
 
   scanWallet: publicQuery
     .input(z.object({ chain: chainSchema, address: z.string().trim().min(32).max(128) }))
@@ -179,36 +183,50 @@ export const qshiftRouter = createRouter({
       )).orderBy(desc(serviceEvents.createdAt)).limit(100);
     }),
 
+  // Registers a confirmed QSHIFT burn on Elysium as a one-time monitoring
+  // credit for one vault, on Ethereum or Solana. The vault is named inside the
+  // burn transaction itself (see contracts/elysium.ts), so the burner can be
+  // any EVM wallet and a burn cannot be redirected to another vault. Spending
+  // the credit still needs the vault owner's signature (setMonitoring).
   recordBurn: publicQuery
     .input(z.object({
-      chain: z.literal("solana"),
-      address: z.string().trim().min(32).max(64),
-      vaultAddress: z.string().trim().min(32).max(64),
-      txHash: z.string().trim().min(64).max(128),
+      chain: chainSchema,
+      address: z.string().trim().min(32).max(128),
+      vaultAddress: z.string().trim().min(32).max(128),
+      txHash: burnTxHashSchema,
     }))
     .mutation(async ({ input }) => {
-      if (!validAddress("solana", input.address) || !validAddress("solana", input.vaultAddress)) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid Solana address" });
+      if (!validAddress(input.chain, input.address) || !validAddress(input.chain, input.vaultAddress)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid wallet or vault address" });
+      }
+      if (!deploymentStatus().qshiftToken) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The official QSHIFT token is not configured yet" });
       }
       const [vault] = await getDb().select().from(vaults).where(and(
-        eq(vaults.chain, "solana"),
+        eq(vaults.chain, input.chain),
         eq(vaults.vaultAddress, input.vaultAddress),
         eq(vaults.ownerAddress, input.address),
       )).limit(1);
       if (!vault) throw new TRPCError({ code: "NOT_FOUND", message: "The burn must belong to one of your confirmed vaults" });
       const [existing] = await getDb().select().from(serviceEvents).where(eq(serviceEvents.paymentTxHash, input.txHash)).limit(1);
       if (existing) {
-        if (existing.vaultAddress !== input.vaultAddress || existing.eventType !== "monitoring") {
+        if (existing.chain !== input.chain || existing.vaultAddress !== vault.vaultAddress || existing.eventType !== "monitoring") {
           throw new TRPCError({ code: "CONFLICT", message: "This transaction is already assigned to another service" });
         }
         return { ok: true as const, status: existing.status, txHash: input.txHash };
       }
-      const burn = await verifyQshiftBurn({ signature: input.txHash, owner: input.address });
+      let burn;
+      try {
+        burn = await verifyQshiftBurn({ txHash: input.txHash as `0x${string}`, vaultChain: vault.chain, vaultAddress: vault.vaultAddress });
+      } catch (error) {
+        if (error instanceof BurnRejectedError) throw new TRPCError({ code: "BAD_REQUEST", message: error.message, cause: error });
+        throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Elysium could not be reached to verify the burn. Try again shortly.", cause: error });
+      }
       try {
         await getDb().insert(serviceEvents).values({
-          chain: "solana",
+          chain: vault.chain,
           eventType: "monitoring",
-          vaultAddress: input.vaultAddress,
+          vaultAddress: vault.vaultAddress,
           paymentTxHash: input.txHash,
           burnTxHash: input.txHash,
           qshiftAmount: burn.amount,
@@ -216,7 +234,7 @@ export const qshiftRouter = createRouter({
         });
       } catch (error) {
         const [raced] = await getDb().select().from(serviceEvents).where(eq(serviceEvents.paymentTxHash, input.txHash)).limit(1);
-        if (!raced || raced.vaultAddress !== input.vaultAddress) throw error;
+        if (!raced || raced.chain !== vault.chain || raced.vaultAddress !== vault.vaultAddress) throw error;
       }
       return { ok: true as const, status: "burned" as const, txHash: input.txHash };
     }),
@@ -250,7 +268,7 @@ export const qshiftRouter = createRouter({
     .input(monitoringInput.extend({
       nonce: z.string().regex(/^[a-f0-9]{48}$/),
       signature: z.string().trim().min(128).max(160),
-      burnTxHash: z.string().trim().min(64).max(128).optional(),
+      burnTxHash: burnTxHashSchema.optional(),
     }))
     .mutation(async ({ input }) => {
       const action = `monitoring:${input.enabled ? "enable" : "disable"}:${input.vaultAddress}`;
@@ -271,8 +289,11 @@ export const qshiftRouter = createRouter({
         signature: input.signature,
       });
       if (!valid) throw new TRPCError({ code: "UNAUTHORIZED", message: "The wallet signature is invalid" });
-      if (input.chain === "solana" && input.enabled && !input.burnTxHash) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "A verified QSHIFT burn is required for Solana monitoring activation" });
+      if (input.enabled && !deploymentStatus().qshiftToken) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The official QSHIFT token is not configured yet" });
+      }
+      if (input.enabled && !input.burnTxHash) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "A verified QSHIFT burn is required to activate monitoring" });
       }
 
       return getDb().transaction(async (tx) => {
@@ -291,10 +312,10 @@ export const qshiftRouter = createRouter({
           eq(vaults.ownerAddress, input.address),
         )).limit(1);
         if (!vault) throw new TRPCError({ code: "NOT_FOUND", message: "Vault not found for this owner" });
-        if (input.chain === "solana" && input.enabled) {
+        if (input.enabled) {
           const [credit] = await tx.select().from(serviceEvents).where(and(
             eq(serviceEvents.paymentTxHash, input.burnTxHash!),
-            eq(serviceEvents.chain, "solana"),
+            eq(serviceEvents.chain, input.chain),
             eq(serviceEvents.eventType, "monitoring"),
             eq(serviceEvents.vaultAddress, input.vaultAddress),
             eq(serviceEvents.status, "burned"),

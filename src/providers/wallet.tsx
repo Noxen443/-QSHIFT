@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { SupportedChain } from "@contracts/qshift";
+import { ensureEthereumMainnet } from "@/lib/evmChain";
 import type { InjectedSolana } from "@/types/window";
 
 type WalletContextValue = {
@@ -31,7 +32,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         if (!window.ethereum) throw new Error("No Ethereum wallet detected. Install a compatible browser wallet.");
         const accounts = (await window.ethereum.request({ method: "eth_requestAccounts" })) as string[];
         if (!accounts[0]) throw new Error("No Ethereum account was authorized");
-        await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x1" }] });
+        await ensureEthereumMainnet(window.ethereum);
         setAddress(accounts[0]);
       } else {
         const provider = solanaProvider();

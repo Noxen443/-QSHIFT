@@ -61,7 +61,7 @@ const faqs = [
   {
     question: "What works on mainnet today?",
     answer:
-      "Read-only Solana and Ethereum mainnet Q-Score scans, public registry data and JSON report exports are available. Vault creation and burn-based monitoring activation remain unavailable until the official factory, program and mint are deployed and configured. The contracts have not been independently audited: use only amounts you can afford to lose.",
+      "Read-only Solana and Ethereum mainnet Q-Score scans, public registry data and JSON report exports are available. Vault creation and burn-based monitoring activation remain unavailable until the official factory, program and QSHIFT token are deployed and configured. The contracts have not been independently audited: use only amounts you can afford to lose.",
   },
   {
     question: "What happens if I lose the recovery card?",
@@ -540,14 +540,14 @@ export default function Home() {
                   Your exit stays free.
                 </h2>
                 <p className="mt-7 max-w-xl text-lg leading-relaxed text-white/60">
-                  Burn {MONITORING_BURN_QSHIFT} QSHIFT to activate monitoring
-                  for a Solana vault. The owner signs the activation, the wallet
-                  burns the token through the SPL Token program and QSHIFT
-                  verifies the confirmed transaction.
+                  Burn {MONITORING_BURN_QSHIFT} QSHIFT on Elysium to activate
+                  monitoring for a vault on Ethereum or Solana. The burn names
+                  the vault, the owner signs the activation and QSHIFT verifies
+                  the confirmed transaction.
                 </p>
                 <p className="mt-5 max-w-xl leading-relaxed text-white/40">
-                  One canonical token on Solana. One planned supply. No second
-                  QSHIFT supply on Ethereum and no proprietary bridge.
+                  One canonical token on Elysium. One planned supply. No second
+                  QSHIFT supply on another network and no proprietary bridge.
                 </p>
                 <Link
                   to="/app/token"
@@ -581,12 +581,12 @@ export default function Home() {
                   {
                     icon: Flame,
                     title: "Burn",
-                    text: `${MONITORING_BURN_QSHIFT} QSHIFT per Solana monitoring activation`,
+                    text: `${MONITORING_BURN_QSHIFT} QSHIFT on Elysium per monitoring activation`,
                   },
                   {
                     icon: ShieldCheck,
                     title: "Verify",
-                    text: "Owner, official mint, amount and confirmation",
+                    text: "Official token, vault tag, amount, confirmation and owner signature",
                   },
                   {
                     icon: Bell,

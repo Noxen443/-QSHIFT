@@ -56,11 +56,11 @@ that touches the registry (vault lists, stats, monitoring) returns an error.
 See `.env.example` for the full list. In short:
 
 - `DATABASE_URL` is the only variable required in production.
-- `VITE_EVM_FACTORY_ADDRESS`, `VITE_SOLANA_PROGRAM_ID` and `VITE_QSHIFT_MINT` turn on
+- `VITE_EVM_FACTORY_ADDRESS`, `VITE_SOLANA_PROGRAM_ID` and `VITE_QSHIFT_TOKEN` turn on
   vault creation, monitoring activation and token info. Until they are set, the console
   shows every dependent feature as **pending** and never requests a signature.
-- `ETHEREUM_RPC_URL`, `SOLANA_RPC_URL` and `VITE_SOLANA_RPC_URL` override the public RPC
-  endpoints. Recommended for production to avoid public rate limits.
+- `ETHEREUM_RPC_URL`, `SOLANA_RPC_URL`, `VITE_SOLANA_RPC_URL` and `ELYSIUM_RPC_URL` override
+  the public RPC endpoints. Recommended for production to avoid public rate limits.
 
 ## Deploying
 
@@ -90,7 +90,9 @@ Vault features are intentionally disabled until the official deployments exist:
 2. **Solana**: build the Anchor program in `programs/qshift-vault` with `anchor build`,
    deploy it, update `declare_id!` and `Anchor.toml` with the deployed program id, and set
    `VITE_SOLANA_PROGRAM_ID`.
-3. **Token**: create the QSHIFT SPL mint and set `VITE_QSHIFT_MINT`.
+3. **Token**: create the QSHIFT ERC-20 on Elysium (Kinetiq's network, chain id 99901, gas in
+   HYPE) and set `VITE_QSHIFT_TOKEN`. A `burn(uint256)` function (OpenZeppelin
+   `ERC20Burnable`) is preferred; without it, burns go to `0x…dEaD`.
 4. Have the contracts and program audited before accepting real funds.
 
 ## Security model (summary)
@@ -99,7 +101,9 @@ Vault features are intentionally disabled until the official deployments exist:
   browser. Only a keccak commitment is sent on-chain; the backend never receives the secret.
 - Immediate withdrawal needs the owner signature **and** the secret. Timed recovery needs
   the secret, then the configured delay, and always pays out to the fixed recovery address.
-- Monitoring activation on Solana requires a verified burn of 1 QSHIFT by the vault owner
-  plus a single-use signed challenge. Withdrawal and recovery never require QSHIFT.
+- Monitoring activation, for Ethereum and Solana vaults alike, requires a verified burn of
+  1 QSHIFT on Elysium whose transaction names the vault (32 bytes appended to the ERC-20
+  call), plus a single-use challenge signed by the vault owner. Withdrawal and recovery
+  never require QSHIFT.
 - The backend registers a vault only after reading the confirmed transaction and the
   on-chain account or contract state.

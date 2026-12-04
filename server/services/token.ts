@@ -1,74 +1,79 @@
-import { getMint } from "@solana/spl-token";
-import { PublicKey, type ParsedInstruction } from "@solana/web3.js";
-import { formatUnits, parseUnits } from "viem";
-import { MONITORING_BURN_QSHIFT } from "../../contracts/qshift.js";
+import {
+  createPublicClient,
+  formatUnits,
+  http,
+  parseUnits,
+  TransactionNotFoundError,
+  TransactionReceiptNotFoundError,
+  type Hex,
+} from "viem";
+import { BurnRejectedError, checkMonitoringBurn, elysium, ELYSIUM_PUBLIC_RPC, ERC20_ABI, monitoringBurnTag } from "../../contracts/elysium.js";
+import { MONITORING_BURN_QSHIFT, type SupportedChain } from "../../contracts/qshift.js";
 import { deploymentStatus } from "./config.js";
-import { withSolanaConnection } from "./solana.js";
 
-export async function readQshiftMint() {
+// ELYSIUM_RPC_URL is optional: Kinetiq's public endpoint works for the light
+// load of verifying burns, and a dedicated provider can replace it later.
+function elysiumClient() {
+  return createPublicClient({
+    chain: elysium,
+    transport: http(process.env.ELYSIUM_RPC_URL || ELYSIUM_PUBLIC_RPC, { timeout: 15_000 }),
+  });
+}
+
+function configuredToken() {
+  const token = deploymentStatus().qshiftTokenAddress;
+  if (!token) throw new Error("The official QSHIFT token is not configured");
+  return token as Hex;
+}
+
+export async function readQshiftToken() {
   const config = deploymentStatus();
-  if (!config.qshiftMint) return null;
-  const mint = await withSolanaConnection((connection) => getMint(connection, new PublicKey(config.qshiftMint!)));
+  if (!config.qshiftTokenAddress) return null;
+  const client = elysiumClient();
+  const address = config.qshiftTokenAddress as Hex;
+  const [decimals, totalSupply, symbol] = await Promise.all([
+    client.readContract({ address, abi: ERC20_ABI, functionName: "decimals" }),
+    client.readContract({ address, abi: ERC20_ABI, functionName: "totalSupply" }),
+    client.readContract({ address, abi: ERC20_ABI, functionName: "symbol" }),
+  ]);
   return {
-    mint: config.qshiftMint,
-    decimals: mint.decimals,
-    currentSupply: formatUnits(mint.supply, mint.decimals),
+    address: config.qshiftTokenAddress,
+    symbol,
+    decimals,
+    currentSupply: formatUnits(totalSupply, decimals),
   };
 }
 
-export function extractQshiftBurnAmounts(instructions: readonly unknown[], owner: string, officialMint: string) {
-  const amounts: bigint[] = [];
-  for (const value of instructions) {
-    if (!value || typeof value !== "object" || !("parsed" in value)) continue;
-    const instruction = value as ParsedInstruction;
-    if (instruction.program !== "spl-token") continue;
-    const parsed = instruction.parsed as { type?: string; info?: Record<string, unknown> };
-    if (parsed.type !== "burn" && parsed.type !== "burnChecked") continue;
-    const info = parsed.info;
-    if (!info || info.mint !== officialMint) continue;
-    if (info.owner !== owner && info.authority !== owner) continue;
-    const tokenAmount = info.tokenAmount as { amount?: unknown } | undefined;
-    const raw = tokenAmount?.amount ?? info.amount;
-    if (typeof raw === "string" && /^\d+$/.test(raw)) amounts.push(BigInt(raw));
-  }
-  return amounts;
-}
-
-export async function verifyQshiftBurn(input: { signature: string; owner: string }) {
-  const config = deploymentStatus();
-  if (!config.qshiftMint) throw new Error("The official QSHIFT mint is not configured");
-  return withSolanaConnection(async (connection) => {
-    const [transaction, mint] = await Promise.all([
-      connection.getParsedTransaction(input.signature, {
-        commitment: "confirmed",
-        maxSupportedTransactionVersion: 0,
-      }),
-      getMint(connection, new PublicKey(config.qshiftMint!)),
+export async function verifyQshiftBurn(input: { txHash: Hex; vaultChain: SupportedChain; vaultAddress: string }) {
+  const token = configuredToken();
+  const client = elysiumClient();
+  let transaction;
+  let receipt;
+  try {
+    [transaction, receipt] = await Promise.all([
+      client.getTransaction({ hash: input.txHash }),
+      client.getTransactionReceipt({ hash: input.txHash }),
     ]);
-    if (!transaction) throw new Error("The burn transaction is not confirmed or could not be found");
-    if (transaction.meta?.err) throw new Error("The burn transaction failed on-chain");
-
-    const ownerIsSigner = transaction.transaction.message.accountKeys.some(
-      (key) => key.signer && key.pubkey.toBase58() === input.owner,
-    );
-    if (!ownerIsSigner) throw new Error("The vault owner did not sign this burn transaction");
-
-    const matches = extractQshiftBurnAmounts(
-      transaction.transaction.message.instructions,
-      input.owner,
-      config.qshiftMint!,
-    );
-    if (matches.length !== 1) throw new Error("Expected exactly one QSHIFT burn signed by the vault owner");
-    const minimum = parseUnits(MONITORING_BURN_QSHIFT, mint.decimals);
-    if (matches[0] < minimum) {
-      throw new Error(`At least ${MONITORING_BURN_QSHIFT} QSHIFT must be burned for monitoring activation`);
+  } catch (error) {
+    if (error instanceof TransactionNotFoundError || error instanceof TransactionReceiptNotFoundError) {
+      throw new BurnRejectedError("The burn transaction is not confirmed yet or could not be found on Elysium");
     }
-    return {
-      signature: input.signature,
-      mint: config.qshiftMint!,
-      rawAmount: matches[0].toString(),
-      amount: formatUnits(matches[0], mint.decimals),
-      decimals: mint.decimals,
-    };
+    throw error;
+  }
+  const decimals = await client.readContract({ address: token, abi: ERC20_ABI, functionName: "decimals" });
+  const { burner, rawAmount } = checkMonitoringBurn({
+    transaction,
+    receipt,
+    token,
+    tag: monitoringBurnTag(input.vaultChain, input.vaultAddress),
+    minimum: parseUnits(MONITORING_BURN_QSHIFT, decimals),
   });
+  return {
+    txHash: input.txHash,
+    token,
+    burner,
+    rawAmount: rawAmount.toString(),
+    amount: formatUnits(rawAmount, decimals),
+    decimals,
+  };
 }
