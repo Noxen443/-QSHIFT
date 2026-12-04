@@ -47,46 +47,55 @@ export const qshiftRouter = createRouter({
       if (!validAddress(input.chain, input.address)) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a valid address for the selected network" });
       }
-      try {
-        const [chainData, ownerVaults] = await Promise.all([
-          input.chain === "ethereum" ? readEthereumWallet(input.address) : readSolanaWallet(input.address),
-          getDb().select().from(vaults).where(and(eq(vaults.chain, input.chain), eq(vaults.ownerAddress, input.address), ne(vaults.status, "closed"))),
-        ]);
-        const monitoredVaults = ownerVaults.filter((vault) => vault.monitoringEnabled).length;
-        const confirmedVaults = ownerVaults.length;
-        const setupScore = confirmedVaults > 0 ? 75 + (monitoredVaults > 0 ? 25 : 0) : 0;
-        const findings = [
-          confirmedVaults > 0
-            ? `${confirmedVaults} confirmed QSHIFT vault${confirmedVaults === 1 ? "" : "s"} found for this wallet.`
-            : "No confirmed QSHIFT vault is linked to this wallet yet.",
-          chainData.hasActivity
-            ? "Public transaction activity detected. Review long-term key exposure and recovery readiness."
-            : "No outgoing activity was observed in the public data checked.",
-          monitoredVaults > 0
-            ? "Monitoring is active for at least one confirmed vault."
-            : "Monitoring is not active for the confirmed vaults found.",
-        ];
-        return {
-          chain: input.chain,
-          address: input.address,
-          balance: chainData.balance,
-          assetSymbol: input.chain === "ethereum" ? ("ETH" as const) : ("SOL" as const),
-          accountKind: chainData.accountKind,
-          hasActivity: chainData.hasActivity,
-          confirmedVaults,
-          monitoredVaults,
-          setupScore,
-          observedAt: new Date(),
-          findings,
-        };
-      } catch (error) {
-        if (error instanceof TRPCError) throw error;
+      // Only the public RPC read is reported as "network unreachable". A
+      // registry (database) failure is a server problem and must surface as
+      // such, otherwise an outage of the registry hides behind a misleading
+      // "check the address" message.
+      const chainPromise = input.chain === "ethereum" ? readEthereumWallet(input.address) : readSolanaWallet(input.address);
+      const registryPromise = getDb().select().from(vaults).where(and(
+        eq(vaults.chain, input.chain),
+        eq(vaults.ownerAddress, input.address),
+        ne(vaults.status, "closed"),
+      ));
+      const [chainResult, ownerVaults] = await Promise.all([
+        chainPromise.then((value) => ({ ok: true as const, value }), (error: unknown) => ({ ok: false as const, error })),
+        registryPromise,
+      ]);
+      if (!chainResult.ok) {
         throw new TRPCError({
           code: "SERVICE_UNAVAILABLE",
           message: "The network could not be reached. Check the address or try again shortly.",
-          cause: error,
+          cause: chainResult.error,
         });
       }
+      const chainData = chainResult.value;
+      const monitoredVaults = ownerVaults.filter((vault) => vault.monitoringEnabled).length;
+      const confirmedVaults = ownerVaults.length;
+      const setupScore = confirmedVaults > 0 ? 75 + (monitoredVaults > 0 ? 25 : 0) : 0;
+      const findings = [
+        confirmedVaults > 0
+          ? `${confirmedVaults} confirmed QSHIFT vault${confirmedVaults === 1 ? "" : "s"} found for this wallet.`
+          : "No confirmed QSHIFT vault is linked to this wallet yet.",
+        chainData.hasActivity
+          ? "Public transaction activity detected. Review long-term key exposure and recovery readiness."
+          : "No outgoing activity was observed in the public data checked.",
+        monitoredVaults > 0
+          ? "Monitoring is active for at least one confirmed vault."
+          : "Monitoring is not active for the confirmed vaults found.",
+      ];
+      return {
+        chain: input.chain,
+        address: input.address,
+        balance: chainData.balance,
+        assetSymbol: input.chain === "ethereum" ? ("ETH" as const) : ("SOL" as const),
+        accountKind: chainData.accountKind,
+        hasActivity: chainData.hasActivity,
+        confirmedVaults,
+        monitoredVaults,
+        setupScore,
+        observedAt: new Date(),
+        findings,
+      };
     }),
 
   publicStats: publicQuery.query(async () => {

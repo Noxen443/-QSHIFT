@@ -23,7 +23,7 @@ recovery destination and a recovery delay that nobody, including QSHIFT, can cha
 ## Requirements
 
 - Node.js 20 or newer and npm
-- A MySQL database (PlanetScale or any MySQL 8 instance) for the registry
+- A MySQL 8 or MariaDB 10.6+ database (PlanetScale, Railway, RDS or self-hosted) for the registry
 - Optional: Rust + Anchor 0.30.1 and the Solana CLI to build and deploy the program
 
 ## Local development

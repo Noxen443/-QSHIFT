@@ -1,5 +1,5 @@
 CREATE TABLE `alerts` (
-	`id` serial AUTO_INCREMENT NOT NULL,
+	`id` bigint unsigned AUTO_INCREMENT NOT NULL,
 	`chain` enum('solana','ethereum') NOT NULL,
 	`owner_address` varchar(128) NOT NULL,
 	`vault_address` varchar(128) NOT NULL,
@@ -12,7 +12,7 @@ CREATE TABLE `alerts` (
 );
 --> statement-breakpoint
 CREATE TABLE `auth_challenges` (
-	`id` serial AUTO_INCREMENT NOT NULL,
+	`id` bigint unsigned AUTO_INCREMENT NOT NULL,
 	`chain` enum('solana','ethereum') NOT NULL,
 	`address` varchar(128) NOT NULL,
 	`nonce` varchar(64) NOT NULL,
@@ -25,7 +25,7 @@ CREATE TABLE `auth_challenges` (
 );
 --> statement-breakpoint
 CREATE TABLE `service_events` (
-	`id` serial AUTO_INCREMENT NOT NULL,
+	`id` bigint unsigned AUTO_INCREMENT NOT NULL,
 	`chain` enum('solana','ethereum') NOT NULL,
 	`event_type` enum('activation','monitoring','integration') NOT NULL,
 	`vault_address` varchar(128),
@@ -39,7 +39,7 @@ CREATE TABLE `service_events` (
 );
 --> statement-breakpoint
 CREATE TABLE `vaults` (
-	`id` serial AUTO_INCREMENT NOT NULL,
+	`id` bigint unsigned AUTO_INCREMENT NOT NULL,
 	`chain` enum('solana','ethereum') NOT NULL,
 	`owner_address` varchar(128) NOT NULL,
 	`recovery_address` varchar(128) NOT NULL,
