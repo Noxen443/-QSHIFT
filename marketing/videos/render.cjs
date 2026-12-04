@@ -4,6 +4,7 @@
 //   node render.cjs 01-teaser.html out/01-teaser.mp4            full render (30 fps, H.264, X-ready)
 //   node render.cjs 01-teaser.html out/check --stills=1,4.5,9   PNG stills at the given seconds
 //   options: --fps=30  --w=1080 --h=1080 (viewport)  --clean (hide the progress bar, for still images)
+//            --gl (software WebGL, for the 3D pages such as 09-cinematic.html)
 //
 // The page must define window.DURATION and window.render(t).
 const { chromium } = require('playwright');
@@ -22,7 +23,7 @@ const W = Number(args.w || 1080);
 const H = Number(args.h || 1080);
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch('gl' in args ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : {});
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   page.on('pageerror', e => console.error('page error:', e.message));
   await page.goto('file://' + path.resolve(input));

@@ -6,7 +6,7 @@
 | 14 dias de posts prontos para copiar | [`POSTS-14-DIAS.md`](POSTS-14-DIAS.md) |
 | Série de alta (semana 3) | [`POSTS-BULLISH.md`](POSTS-BULLISH.md) |
 | Lançamento do token (checklist + posts) | [`POSTS-TOKEN.md`](POSTS-TOKEN.md) |
-| Vídeos finais (MP4 1080×1080, H.264) | `videos/out/` |
+| Vídeos finais (MP4 H.264; 1080×1080, o 09 em 1920×1080) | `videos/out/` |
 | Imagens para posts, banner e avatar | `imagens/` |
 
 ## Vídeos
@@ -17,6 +17,7 @@
 | `qshift-02-how-it-works.mp4` | 39 s | Os 4 passos: segredo local, endereço previsto, saque com 2 fatores, recuperação com timelock |
 | `qshift-03-qscore-live-demo.mp4` | 25 s | Scan real no site ao vivo do endereço de queima `0x…dEaD` (12.642 ETH, nota 0) |
 | `qshift-08-token-live.mp4` | 40 s | **Lançamento do token:** "QSHIFT is live." → as 5 funções do token → contrato oficial |
+| `qshift-09-cinematic.mp4` | 42 s | **Cinematográfico (16:9, 1920×1080):** cofre 3D e cartões em serifa → "Not anymore." → "The quantum shift is here." |
 | `qshift-07-meet-quantum-shift.mp4` | 33 s | **Apresentação (post fixado):** 3·2·1 → "Quantum Shift/" → 6 motivos → "This is the quantum shift." |
 | `qshift-04-ride-the-whole-run.mp4` | 18 s | Temporada de alta → 2 chaves, 1 saída, 0 tokens → "Make the quantum shift." → "Your exit is ready." |
 | `qshift-05-trade-fast-hold-strong.mp4` | 17 s | "Trade fast. Hold strong." Carteira quente para operar, cofre para guardar |
@@ -37,7 +38,15 @@ Para conferir quadros sem renderizar tudo:
 node render.cjs 01-teaser.html /tmp/check --stills=5,12,25
 ```
 
-Requisitos: Node 22, Playwright com Chromium e ffmpeg. As fontes da marca (Roboto Condensed e JetBrains Mono, licença OFL) e a logo oficial (`logo-qshift.png`, limpa e com fundo transparente) estão em `videos/assets/`.
+O vídeo 9 é em 3D (Three.js) e precisa de WebGL. Use `--gl` e o tamanho 16:9:
+
+```bash
+node render.cjs 09-cinematic.html out/qshift-09-cinematic.mp4 --w=1920 --h=1080 --fps=24 --gl
+```
+
+A cena fica em `videos/cinematic/scene.js`. Depois de mudar a cena, gere o pacote de novo com `videos/cinematic/build.sh` (os comandos de instalação do `three` e do `esbuild` estão no topo do arquivo). Os textos dos cartões ficam no próprio `09-cinematic.html`, sem precisar desse passo.
+
+Requisitos: Node 22, Playwright com Chromium e ffmpeg. As fontes da marca (Roboto Condensed e JetBrains Mono; no vídeo 9 também a Newsreader; todas com licença OFL) e a logo oficial (`logo-qshift.png`, limpa e com fundo transparente) estão em `videos/assets/`.
 
 O vídeo 3 usa capturas reais do site. Para atualizar depois de mudanças na página `/app/security`:
 

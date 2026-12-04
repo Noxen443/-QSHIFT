@@ -59,6 +59,38 @@ https://quantumshift.fast
 
 ---
 
+## Vídeo cinematográfico — "The quantum shift is here."
+
+**Mídia:** `videos/out/qshift-09-cinematic.mp4` (42 s, 1920×1080, 16:9)
+
+Edição no estilo de filme: planos escuros em 3D (um cofre monolito no deserto ao anoitecer, um campo de partículas quânticas, uma chave única piscando) cortando para cartões claros com frases em serifa que se escrevem da esquerda para a direita, a palavra-chave em itálico verde.
+
+Roteiro: "For centuries, wealth had walls." → "Then money became code." → "And everything you own hung on one key." → "One seed phrase. One device. One bad day." → **"Not anymore."** → duas luzes se encontram e o cofre acende → "Two keys to open. One exit you choose." → um caminho de luz sai do cofre até o horizonte → "Withdraw it. Recover it. Watch it." → "Your exit works even without us." → vista de cima do cofre → "The quantum shift is here." → logo, "QSHIFT/" e "The exit plan for your crypto."
+
+**Música:** o vídeo sai sem som. Ele pede uma trilha cinematográfica (piano ou ambiente que cresce). Pontos para encaixar no CapCut: a virada em "Not anymore." (17,2 s), o clarão do cofre acendendo (20,1 s) e a revelação da logo (37,4 s).
+
+```text
+For centuries, wealth had walls.
+Then money became code, and everything hung on one key.
+
+Not anymore.
+
+Two keys to open. One exit you choose.
+Withdraw it. Recover it. Watch it.
+
+The quantum shift is here.
+```
+
+**Resposta no próprio post:**
+```text
+Make the quantum shift:
+https://quantumshift.fast
+```
+
+Bom também como vídeo de capa no YouTube e no topo do site, porque é horizontal.
+
+---
+
 ## Onde encaixar
 
 Sugestão: uma **semana 3 (dias 15–21)** só com esta série, alternando vídeo e texto curto. Se quiser que o perfil abra no clima de alta, use o vídeo 4 como **post fixado** no lugar do teaser.

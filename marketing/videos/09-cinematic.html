@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>QSHIFT — The exit plan for your crypto (cinematic, 16:9)</title>
+<style>
+  @font-face { font-family: NR; src: url(assets/newsreader-latin-400-normal.woff2); font-weight: 400; font-style: normal; }
+  @font-face { font-family: NR; src: url(assets/newsreader-latin-400-italic.woff2); font-weight: 400; font-style: italic; }
+  @font-face { font-family: RC; src: url(assets/roboto-condensed-latin-800-normal.woff2); font-weight: 800; }
+  @font-face { font-family: JB; src: url(assets/jetbrains-mono-latin-500-normal.woff2); font-weight: 500; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+  canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  .layer { position: absolute; inset: 0; }
+  #card { background: radial-gradient(ellipse 80% 75% at 50% 46%, #f4f1e9 0%, #ece8de 62%, #e1dccf 100%); }
+  .lines { position: absolute; left: 400px; right: 300px; top: 50%; transform: translateY(-50%); font-family: NR; font-weight: 400; color: #1b1b17; font-size: 84px; line-height: 1.14; letter-spacing: -0.012em; }
+  .lines.center { left: 0; right: 0; text-align: center; font-size: 118px; }
+  .line { display: block; white-space: nowrap; }
+  .part { display: inline-block; white-space: pre; }
+  .acc { font-style: italic; color: #3b8a12; }
+  #vig { background: radial-gradient(ellipse 75% 70% at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.6) 100%); }
+  #grain { background-size: 256px 256px; mix-blend-mode: overlay; }
+  .end-logo { position: absolute; left: 50%; top: 318px; height: 170px; transform: translateX(-50%); filter: brightness(.52) saturate(1.35); }
+  .end-word { position: absolute; left: 0; right: 0; top: 520px; text-align: center; font-family: RC; font-weight: 800; font-size: 96px; letter-spacing: -.045em; color: #1b1b17; }
+  .end-word b { color: #3b8a12; }
+  .end-tag { position: absolute; left: 0; right: 0; top: 650px; text-align: center; font-family: NR; font-size: 52px; color: #1b1b17; }
+  .end-url { position: absolute; left: 0; right: 0; top: 760px; text-align: center; font-family: JB; font-weight: 500; font-size: 19px; letter-spacing: .32em; color: #8d897d; }
+</style>
+</head>
+<body>
+<canvas id="gl" width="1920" height="1080"></canvas>
+<div id="vig" class="layer"></div>
+<div id="card" class="layer"></div>
+<div id="grain" class="layer"></div>
+<script src="cinematic/scene.bundle.js"></script>
+<script>
+// Editing pattern: dark cinematic shots cut against light paper cards; serif lines wipe in, the key word in green italics.
+const D = (window.DURATION = 42);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const P = (t, s, d) => clamp((t - s) / d);
+const out = p => 1 - Math.pow(1 - p, 3);
+
+// [start, end, shot] or [start, end, card]
+const TL = [
+  [0.0, 2.6, 'dusk'],
+  [2.6, 5.0, { lines: [[0.15, [['For centuries, wealth had '], ['walls.', 1]]]] }],
+  [5.0, 6.8, 'wall'],
+  [6.8, 9.0, { lines: [[0.15, [['Then money became '], ['code.', 1]]]] }],
+  [9.0, 10.8, 'quantum'],
+  [10.8, 13.4, { lines: [[0.1, [['And everything you own']]], [0.75, [['hung on '], ['one key.', 1]]]] }],
+  [13.4, 15.0, 'key'],
+  [15.0, 17.2, { lines: [[0.1, [['One seed phrase. One device.']]], [0.95, [['One '], ['bad day.', 1]]]] }],
+  [17.2, 18.8, { center: 1, lines: [[0.1, [['Not '], ['anymore.', 1]]]] }],
+  [18.8, 21.6, 'ignite'],
+  [21.6, 24.8, { dim: 1, lines: [[0.1, [['Two keys to open.']]], [1.35, [['One exit you '], ['choose.', 1]]]] }],
+  [24.8, 26.8, 'exit'],
+  [26.8, 28.0, { center: 1, lines: [[0.05, [['Withdraw it.']]]] }],
+  [28.0, 29.2, { center: 1, lines: [[0.05, [['Recover it.']]]] }],
+  [29.2, 30.4, { center: 1, lines: [[0.05, [['Watch it.', 1]]]] }],
+  [30.4, 32.8, { lines: [[0.1, [['Your exit works']]], [0.7, [['even '], ['without us.', 1]]]] }],
+  [32.8, 34.8, 'aerial'],
+  [34.8, 37.4, { lines: [[0.15, [['The '], ['quantum shift', 1], [' is here.']]]] }],
+  [37.4, 42.0, 'end'],
+];
+
+// Soft left-to-right wipe with a little blur, the way the line "writes" itself.
+function part(text, acc, t, s) {
+  const dur = 0.35 + text.length * 0.018;
+  const q = out(P(t, s, dur));
+  const edge = q * 130 - 15;
+  const blur = (1 - q) * 6;
+  return [`<span class="part${acc ? ' acc' : ''}" style="-webkit-mask-image:linear-gradient(90deg,#000 ${edge.toFixed(1)}%,transparent ${(edge + 15).toFixed(1)}%);filter:blur(${blur.toFixed(2)}px)">${text}</span>`, dur];
+}
+function card(c, t) {
+  const lines = c.lines.map(([s0, parts], li) => {
+    let s = s0, html = '';
+    for (const [txt, acc] of parts) {
+      const [h, dur] = part(txt, acc, t, s + (acc ? 0.12 : 0));
+      html += h;
+      s += dur * 0.85 + (acc ? 0.12 : 0);
+    }
+    const next = c.lines[li + 1];
+    const dimmed = c.dim && next && t >= next[0];
+    return `<span class="line" style="${dimmed ? `color:rgba(27,27,23,${(1 - 0.62 * P(t, next[0], 0.3)).toFixed(2)})` : ''}">${html}</span>`;
+  }).join('');
+  return `<div class="lines${c.center ? ' center' : ''}">${lines}</div>`;
+}
+function endCard(t) {
+  const [tag] = part('The exit plan for your ', 0, t, 0.9);
+  const [acc] = part('crypto.', 1, t, 1.75);
+  return `<img class="end-logo" src="assets/logo-qshift.png" style="opacity:${out(P(t, 0.1, 0.6))};transform:translateX(-50%) scale(${0.94 + 0.06 * out(P(t, 0.1, 1))})">
+    <div class="end-word" style="opacity:${out(P(t, 0.45, 0.5))}">QSHIFT<b>/</b></div>
+    <div class="end-tag">${tag}${acc}</div>
+    <div class="end-url" style="opacity:${out(P(t, 2.3, 0.6))}">QUANTUM SHIFT · QUANTUMSHIFT.FAST</div>`;
+}
+
+// Film grain: one noise tile, shifted every frame.
+const noise = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'), img = g.createImageData(256, 256);
+  let s = 12345; const r = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  for (let i = 0; i < img.data.length; i += 4) { const v = r() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+  g.putImageData(img, 0, 0); return c.toDataURL();
+})();
+const grain = document.getElementById('grain');
+grain.style.backgroundImage = `url(${noise})`;
+
+let scene3d = null;
+const cardEl = document.getElementById('card'), vig = document.getElementById('vig'), gl = document.getElementById('gl');
+window.render = async t => {
+  if (!scene3d) scene3d = await window.Scene3D.init(gl, 1920, 1080);
+  const seg = TL.find(([s, e]) => t >= s && t < e) || TL[TL.length - 1];
+  const [s, e, what] = seg, lt = t - s;
+  const f = Math.floor(t * 24);
+  grain.style.backgroundPosition = `${(f * 97) % 256}px ${(f * 61) % 256}px`;
+  if (typeof what === 'string' && what !== 'end') {
+    scene3d.draw(what, lt, e - s);
+    gl.style.opacity = String(Math.min(1, lt / 0.12));
+    cardEl.style.display = 'none';
+    vig.style.display = 'block';
+    grain.style.opacity = '0.14';
+  } else {
+    cardEl.style.display = 'block';
+    vig.style.display = 'none';
+    grain.style.opacity = '0.07';
+    cardEl.innerHTML = what === 'end' ? endCard(lt) : card(what, lt);
+  }
+};
+</script>
+</body>
+</html>
